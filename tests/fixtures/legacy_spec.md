@@ -22,7 +22,7 @@ Entry format:
 
 ### legacy-line-less-or-equal
 source: Appendix E, line forms table, row 1 (d: 2≤4 -> Fallo)
-expect: later
+expect: now
 category: dice-line
 input: d: 2≤4 -> Fallo
 total: 2
@@ -32,7 +32,7 @@ result: Fallo
 
 ### legacy-line-verdict-without-arrow
 source: Appendix E, line forms table, row 2 (d: 5≥4 S, sin flecha)
-expect: later
+expect: now
 category: dice-line
 input: d: 5≥4 S
 total: 5
@@ -42,7 +42,7 @@ result: S
 
 ### legacy-line-bracketed-context
 source: Appendix E, line forms table, row 3 (d: Etiqueta 2d6 [tags] = 8)
-expect: later
+expect: now
 category: dice-line
 input: d: Etiqueta 2d6 [tags] = 8
 label: Etiqueta

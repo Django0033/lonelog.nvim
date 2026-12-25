@@ -29,7 +29,7 @@ Entry format:
 
 ### core-dice-sigilo-vs-nd
 source: core §Líneas de tirada (canonical order)
-expect: later
+expect: now
 category: dice-line
 input: d: Sigilo d6=5 vs ND 4 -> Éxito
 label: Sigilo
@@ -42,7 +42,7 @@ result: Éxito
 
 ### core-dice-forzar-cerradura
 source: core §Líneas de tirada (canonical order)
-expect: later
+expect: now
 category: dice-line
 input: d: Forzar cerradura d20+3=17 vs CD 15 -> Éxito
 label: Forzar cerradura
@@ -55,7 +55,7 @@ result: Éxito
 
 ### core-dice-atacar
 source: core §Líneas de tirada (canonical order)
-expect: later
+expect: now
 category: dice-line
 input: d: Atacar 2d6+2=9 -> Impacto
 label: Atacar
@@ -65,7 +65,7 @@ result: Impacto
 
 ### core-dice-hackear
 source: core §Líneas de tirada (canonical order)
-expect: later
+expect: now
 category: dice-line
 input: d: Hackear terminal (gastar 1 Equipo) -> Éxito
 label: Hackear terminal
@@ -73,7 +73,7 @@ result: Éxito
 
 ### core-dice-compare-ge
 source: core §Líneas de tirada (comparisons)
-expect: later
+expect: now
 category: dice-line
 input: d: 5≥4 -> S
 total: 5
@@ -83,7 +83,7 @@ result: S
 
 ### core-dice-compare-lt
 source: core §Líneas de tirada (comparisons)
-expect: later
+expect: now
 category: dice-line
 input: d: 2<4 -> F
 total: 2
@@ -93,7 +93,7 @@ result: F
 
 ### core-dice-bare
 source: spec delta roll-line-notation (bare canonical line)
-expect: later
+expect: now
 category: dice-line
 input: d: 2d6+2=9
 notation: 2d6+2
@@ -101,7 +101,7 @@ total: 9
 
 ### core-dice-individual-results
 source: spec delta roll-line-notation (individual die results)
-expect: later
+expect: now
 category: dice-line
 input: d: Golpear 2d6+2[4, 3]=9 -> Impacto
 label: Golpear
@@ -112,7 +112,7 @@ result: Impacto
 
 ### core-dice-context-and-results
 source: spec delta roll-line-notation (context before the expression)
-expect: later
+expect: now
 category: dice-line
 input: d: Golpear +[flanqueo] -[herido] 2d6+2[4, 3]=9 -> Impacto
 label: Golpear
@@ -125,7 +125,7 @@ result: Impacto
 
 ### core-dice-vs-level-list
 source: spec delta roll-line-notation (vs is neutral)
-expect: later
+expect: now
 category: dice-line
 input: d: Peligro d6+2=6 vs 4,8 -> Impacto Débil
 label: Peligro
@@ -137,14 +137,14 @@ result: Impacto Débil
 
 ### core-dice-multi-expression
 source: spec delta roll-line-notation (multi expression lines)
-expect: later
+expect: now
 category: dice-line
 input: d: 2d6, 1d8
 notations: 2d6, 1d8
 
 ### core-dice-adapt-pbtwa
 source: core §Adaptación a otros sistemas (PbtA)
-expect: later
+expect: now
 category: dice-line
 input: d: 2d6=9 -> Impacto Fuerte
 notation: 2d6
@@ -153,7 +153,7 @@ result: Impacto Fuerte
 
 ### core-dice-adapt-fitd
 source: core §Adaptación a otros sistemas (FitD)
-expect: later
+expect: now
 category: dice-line
 input: d: Acechar 3d6=6,5,2 -> Éxito (6)
 label: Acechar
@@ -162,7 +162,7 @@ rolls: 6, 5, 2
 
 ### core-dice-adapt-ironsworn
 source: core §Adaptación a otros sistemas (Ironsworn)
-expect: later
+expect: now
 category: dice-line
 input: d: Peligro d6+2=6 vs 4,8 -> Impacto Débil
 label: Peligro
@@ -174,7 +174,7 @@ result: Impacto Débil
 
 ### core-dice-adapt-fate
 source: core §Adaptación a otros sistemas (Fate)
-expect: later
+expect: now
 category: dice-line
 input: d: Superar 4dF=+1 (++0-) +3=4 vs 2 -> Éxito
 label: Superar
@@ -186,7 +186,7 @@ result: Éxito
 
 ### core-dice-adapt-osr
 source: core §Adaptación a otros sistemas (OSR/D&D)
-expect: later
+expect: now
 category: dice-line
 input: d: Ataque d20+2=17 vs CA 16 -> Impacto
 label: Ataque
@@ -199,7 +199,7 @@ result: Impacto
 
 ### core-dice-adapt-mythic
 source: core §Adaptación a otros sistemas (Mythic (fate))
-expect: later
+expect: now
 category: dice-line
 input: ? ¿Me nota el guardia? (Poco probable) d: d100=83 vs 25 (CF 5) -> No
 notation: d100
@@ -210,7 +210,7 @@ result: No
 
 ### core-dice-adapt-mune
 source: core §Adaptación a otros sistemas (MUNE)
-expect: later
+expect: now
 category: dice-line
 input: d: 2d6=2,4 keep highest -> Sí
 notation: 2d6
@@ -220,7 +220,7 @@ result: Sí
 
 ### core-context-help
 source: core §Contexto de tirada
-expect: later
+expect: now
 category: dice-line
 input: d: Investigar +[Bondadoso, Ingenuo] 2d6=8 -> Mixto
 label: Investigar
@@ -231,7 +231,7 @@ result: Mixto
 
 ### core-context-hinder
 source: core §Contexto de tirada
-expect: later
+expect: now
 category: dice-line
 input: d: Sigilo +[cobertura] -[herido] d6=3 vs ND 4 -> Fallo
 label: Sigilo
@@ -248,7 +248,7 @@ result: Fallo
 
 ### core-oracle-completa
 source: core §Respuestas del oráculo (forma completa)
-expect: later
+expect: now
 category: dice-line
 input: d: d100=60 vs 35 -> No
 notation: d100
@@ -259,7 +259,7 @@ result: No
 
 ### core-oracle-compacta
 source: core §Respuestas del oráculo (forma compacta)
-expect: later
+expect: now
 category: dice-line
 input: -> No, pero... (d6=4)
 notation: d6
@@ -268,7 +268,7 @@ result: No, pero...
 
 ### core-oracle-bare
 source: core §Respuestas del oráculo (forma bare)
-expect: later
+expect: now
 category: dice-line
 input: -> No, pero...
 result: No, pero...
@@ -809,7 +809,7 @@ meta_notes.0.content: retcon: olvidé el +1 por cobertura — en realidad 4 vs N
 
 ### prose-retcon-roll-line
 source: core §Narrativa y meta (retcon)
-expect: later
+expect: now
 category: dice-line
 input: d: Sigilo d6=3 vs ND 4 -> Fallo (retcon: olvidé el +1 por cobertura — en realidad 4 vs ND 4, Éxito)
 label: Sigilo
