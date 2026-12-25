@@ -263,12 +263,12 @@ print()
 
 test("clock tag format", function()
   local tag = progress.insert_fresh_tag("E", "Alert", 5)
-  assert_eq(tag, "[E:Alert 0/5]")
+  assert_eq(tag, "[Clock:Alert 0/5]")
 end)
 
 test("clock tag with Clock: alias", function()
   local tag = progress.insert_fresh_tag("CLOCK", "Ritual", 8)
-  assert_eq(tag, "[E:Ritual 0/8]")
+  assert_eq(tag, "[Clock:Ritual 0/8]")
 end)
 
 test("track tag format", function()
@@ -280,6 +280,53 @@ test("timer tag format", function()
   local tag = progress.insert_fresh_tag("TIMER", "Dawn", nil)
   assert_eq(tag, "[Timer:Dawn 0]")
 end)
+
+print()
+print("=== increment_in_lines (through the resolved state) ===")
+print()
+
+do
+  local lines = { "[Clock:Sospecha 3/6]" }
+  local result = progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
+  test("clock increments from the resolved state", function()
+    assert_eq(result.action, "incremented")
+    assert_eq(result.line_num, 1)
+    assert_eq(result.new_value, 4)
+    assert_match(lines[1], "Clock:Sospecha 4/6")
+  end)
+end
+
+do
+  local lines = { "[Clock:Sospecha 2/6]", "[Clock:Sospecha+1]" }
+  local result = progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
+  test("clock increments through a relative record", function()
+    assert_eq(result.action, "incremented")
+    assert_eq(result.new_value, 4)
+    -- The relative record is the current one, so it carries the new counter.
+    assert_match(lines[2], "Clock:Sospecha 4/6")
+  end)
+end
+
+do
+  local lines = { "[Clock:Sospecha 2/6]", "[Clock:Sospecha+1]" }
+  progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
+  local tags = require("lonelog.parsers.tags").parse_lines(lines)
+  local states = require("lonelog.parsers.tag_state").resolve(tags)
+  test("the state after the increment reads 4 of 6", function()
+    assert_eq(#states, 1)
+    assert_eq(states[1].counter.current, 4)
+    assert_eq(states[1].counter.max, 6)
+  end)
+end
+
+do
+  local lines = { "[Clock:Sospecha 3/6]" }
+  local result = progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
+  test("the increment reads the current value from the state", function()
+    assert_eq(result.current, 3)
+    assert_eq(result.max, 6)
+  end)
+end
 
 print()
 print("=" .. string.rep("=", 60))

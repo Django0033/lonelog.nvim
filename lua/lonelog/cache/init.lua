@@ -14,13 +14,6 @@ local ENTITY_TYPES = {
   R = "R",
 }
 
-local PROGRESS_TYPES = {
-  E = true,
-  CLOCK = true,
-  TRACK = true,
-  TIMER = true,
-}
-
 local CACHE_KEY_MAP = {
   N = "npcs",
   L = "locations",
@@ -32,12 +25,13 @@ local CACHE_KEY_MAP = {
   R = "rooms",
 }
 
--- Normalize a clock/event/track/timer to the standard progress type string.
-local function normalize_progress_type(raw_type)
-  if raw_type == "CLOCK" then
-    return "E"
+-- Index the resolved states by type and name, the key the entities use.
+local function index_states(states)
+  local by_key = {}
+  for _, state in ipairs(states) do
+    by_key[tostring(state.type) .. "\0" .. state.name] = state
   end
-  return raw_type
+  return by_key
 end
 
 -- Parse a d: buffer line into the components the roll statistics need.
@@ -189,7 +183,8 @@ end
 
 -- Aggregate entities from parsed tags.
 -- Returns a table keyed by display key (npcs, locations, …).
-local function aggregate_entities(all_tags)
+-- Every entry carries the resolved state of its element.
+local function aggregate_entities(all_tags, state_by_key)
   local by_type = {}
 
   for _, tag in ipairs(all_tags) do
@@ -210,6 +205,7 @@ local function aggregate_entities(all_tags)
           first_seen = tag.line,
           last_seen = tag.line,
           mention_count = 1,
+          state = state_by_key[t .. "\0" .. name],
         }
       end
     end
@@ -231,31 +227,20 @@ local function aggregate_entities(all_tags)
   return result
 end
 
--- Build progress array from parsed tags.
-local function build_progress(all_tags)
+-- Build the progress array from the resolved states, so a clock that was only
+-- ever recorded relatively is visible.
+local function build_progress(states)
+  local tags_mod = require("lonelog.parsers.tags")
   local progress = {}
-  for _, tag in ipairs(all_tags) do
-    local t = tag.type
-    if PROGRESS_TYPES[t] then
-      local current, max
-      for _, s in ipairs(tag.tags) do
-        local c, m = s:match("^(%d+)/(%d+)$")
-        if c then
-          current = tonumber(c)
-          max = tonumber(m)
-        else
-          local c_only = tonumber(s:match("^(%d+)$"))
-          if c_only then
-            current = c_only
-          end
-        end
-      end
+  for _, state in ipairs(states) do
+    local counter = state.counter
+    if counter then
       table.insert(progress, {
-        type = normalize_progress_type(t),
-        name = tag.name,
-        current = current,
-        max = max,
-        line = tag.line,
+        type = tags_mod.normalized_type(state.type),
+        name = state.name,
+        current = counter.current,
+        max = counter.max,
+        line = state.first_seen,
       })
     end
   end
@@ -278,12 +263,16 @@ function M.refresh(bufnr)
   local all_sessions = summary_mod.parse_all_sessions(bufnr)
   local all_combat = combat_mod.parse_combat_blocks(bufnr)
 
-  local entities = aggregate_entities(all_tags)
-  local progress = build_progress(all_tags)
+  -- The resolved state of every element the tags mention.
+  local states = require("lonelog.parsers.tag_state").resolve(all_tags)
+
+  local entities = aggregate_entities(all_tags, index_states(states))
+  local progress = build_progress(states)
   local rolls = aggregate_rolls(bufnr)
 
   local data = {
     tags = all_tags,
+    states = states,
     npcs = entities.npcs,
     locations = entities.locations,
     pcs = entities.pcs,

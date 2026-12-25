@@ -166,7 +166,8 @@ test("tags: tags_summary groups by type", function()
 
   assert_eq(summary["N"].count, 2, "N type should have 2")
   assert_eq(summary["L"].count, 1, "L type should have 1")
-  assert_eq(summary["E"].count, 1, "E type should have 1")
+  -- The deprecated shape "[E:Alert 2/6]" is read as a clock.
+  assert_eq(summary["CLOCK"].count, 1, "the deprecated event with a counter is a clock")
 end)
 
 test("tags: filter by type works", function()

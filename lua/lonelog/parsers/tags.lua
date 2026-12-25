@@ -17,13 +17,92 @@ local TAG_TYPES = {
 }
 M.TAG_TYPES = TAG_TYPES
 
+-- The normalised type of every known type: the type as Appendix D section
+-- D.5.6 writes it. It is what keeps a clock and an event apart.
+local NORMALIZED_TYPES = {
+	N = "N",
+	L = "L",
+	E = "E",
+	PC = "PC",
+	THREAD = "Thread",
+	CLOCK = "Clock",
+	TRACK = "Track",
+	TIMER = "Timer",
+	INV = "INV",
+	WEALTH = "WEALTH",
+	R = "R",
+	F = "F",
+}
+
+-- The normalised type of a type key.
+---@param type_key string
+---@return string
+function M.normalized_type(type_key)
+	return NORMALIZED_TYPES[type_key] or type_key
+end
+
+-- The types that carry a counter.
+local PROGRESS_TYPES = {
+	CLOCK = true,
+	TRACK = true,
+	TIMER = true,
+}
+
+local function trim(text)
+	return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Split the counter a progress element carries in its name: "Alerta 3/6",
+-- "Aire 4", "Sospecha+1" or "Amanecer-1".
+-- The counter is returned in the normalised form the resolver reads: an
+-- absolute counter carries its current value and its maximum, a relative one
+-- carries the delta it adds.
+local function split_counter_name(name)
+	local label, current, maximum = name:match("^(.-)%s+(%d+)/(%d+)$")
+	if label and trim(label) ~= "" then
+		return trim(label), { kind = "absolute", current = tonumber(current), max = tonumber(maximum) }
+	end
+	label, current = name:match("^(.-)%s+(%d+)$")
+	if label and trim(label) ~= "" then
+		return trim(label), { kind = "absolute", current = tonumber(current) }
+	end
+	local sign, amount
+	label, sign, amount = name:match("^(.-)([+-])(%d+)$")
+	if label and trim(label) ~= "" then
+		local delta = tonumber(amount)
+		if sign == "-" then delta = -delta end
+		return trim(label), { kind = "relative", delta = delta }
+	end
+	return name, nil
+end
+
+-- The text a counter is written with, the way the pickers show it.
+---@param counter table|nil
+---@return string|nil
+function M.counter_text(counter)
+	if type(counter) ~= "table" then return nil end
+	if counter.kind == "relative" then
+		local delta = counter.delta or 0
+		return (delta < 0 and "-" or "+") .. tostring(math.abs(delta))
+	end
+	local text = tostring(counter.current or 0)
+	if counter.max then text = text .. "/" .. tostring(counter.max) end
+	return text
+end
+
 -- Parse all Lonelog tags from a buffer
 ---@param bufnr number|nil Buffer number (default:current)
 ---@return table Array of parsed tags
 function M.parse_tags(bufnr)
 	bufnr = bufnr or vim.api.nvim_get_current_buf()
+	return M.parse_lines(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false))
+end
+
+-- Parse the Lonelog tags of a list of lines.
+---@param lines string[]
+---@return table Array of parsed tags
+function M.parse_lines(lines)
 	local tags = {}
-	local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
 	local i = 1
 	while i <= #lines do
 		local line = lines[i]
@@ -88,6 +167,11 @@ end
 -- Parse a single tag string into an object
 -- raw: the raw tag text like "[N:Jonah|friendly]" or multi-line content
 -- line_num: line number where tag appears
+--
+-- The type is the normalised one: an event written with a counter is the
+-- deprecated clock shape of Appendix E section E.3, so it is read as a clock.
+-- The name never carries the counter, and the deprecated shapes a name may
+-- carry are split out and read with their current meaning.
 function M.parse_tag(raw, line_num)
 	-- Normalize multi-line to single-line format
 	local is_multiline = raw:match("\n") ~= nil
@@ -99,31 +183,64 @@ function M.parse_tag(raw, line_num)
 	local is_ref = raw:match("%[[%#]?") == "[#"
 	-- Remove brackets
 	local content = raw:gsub("^%[[%#]?", ""):gsub("%]$", "")
-	-- Get tag type (first word before colon)
-	local type_key = content:match("^(%w+)")
-	if not type_key or not TAG_TYPES[type_key:upper()] then
+	-- Get the tag type (first word before colon). A type the plugin does not
+	-- know is still a tag: it is read as a tag whose type is that name.
+	local type_text = content:match("^(%w+)")
+	if not type_text then
 		return nil
 	end
-	type_key = type_key:upper()
+	local known_type = TAG_TYPES[type_text:upper()]
+	local type_key = known_type and type_text:upper() or type_text
 	-- Get everything after the type
-	local rest = content:sub(#type_key + 2)
-	-- Try to split name and tags by pipe
-	local name, tags_str = rest:match("^([^%|]+)%|(.+)$")
+	local rest = content:sub(#type_text + 2)
+	-- Split the name from the values by the first pipe
+	local name, body = rest:match("^([^%|]+)%|(.*)$")
 	if not name then
 		name = rest
-		tags_str = ""
-		-- Check for progress format like "Name 3/6"
-		local prog = rest:match("^(.-)%s+(%d+/?%d*)$")
-		if prog and prog ~= "" then
-			name = prog
-			tags_str = rest:match("%s+(%d+/?%d*)$")
-		end
+		body = ""
 	end
-	name = name:gsub("^%s+", ""):gsub("%s+$", "")
+	name = trim(name)
+	-- The name is mandatory
+	if name == "" then
+		return nil
+	end
+
+	local tag_value = require("lonelog.parsers.tag_value")
+	local counter, embedded
+
+	if PROGRESS_TYPES[type_key] then
+		-- The name of a progress element carries the counter.
+		local base, parsed = split_counter_name(name)
+		name = base
+		counter = parsed
+	elseif type_key == "E" then
+		-- The deprecated clock shape: an event written with a counter is a
+		-- clock, so it is read as one.
+		local base, parsed = split_counter_name(name)
+		if parsed then
+			name = base
+			counter = parsed
+			type_key = "CLOCK"
+			known_type = TAG_TYPES.CLOCK
+		end
+	else
+		-- The name of the other elements may carry a deprecated shape: a count,
+		-- an arithmetic amount or a total without an owner.
+		local base, value = tag_value.split_deprecated_name(name, type_key)
+		name = base
+		embedded = value
+	end
+
+	-- Parse the values of the tag, in the order they are written
+	local values = tag_value.parse_values(body, { type = type_key })
+	if embedded then
+		table.insert(values, 1, embedded)
+	end
+
 	-- Parse tags into categories
 	local tags, changes, adds, removes = {}, {}, {}, {}
-	for t in tags_str:gmatch("[^%|]+") do
-		local tag = t:gsub("^%s+", ""):gsub("%s+$", "")
+	for t in body:gmatch("[^%|]+") do
+		local tag = trim(t)
 		if tag:match("→") then
 			table.insert(changes, tag) -- Change tracking
 		elseif tag:match("^%+") then
@@ -134,14 +251,26 @@ function M.parse_tag(raw, line_num)
 			table.insert(tags, tag)
 		end
 	end
+	-- The counter stays visible among the values, next to the normalised form
+	local counter_text = M.counter_text(counter)
+	if counter_text then
+		table.insert(tags, 1, counter_text)
+	end
+
 	return {
 		type = type_key,
-		type_label = TAG_TYPES[type_key].label,
+		type_label = known_type and known_type.label or type_text,
+		type_text = type_text,
+		normalized_type = M.normalized_type(type_key),
 		name = name,
 		tags = tags,
 		changes = changes,
 		additions = adds,
 		removals = removes,
+		values = values,
+		counter = counter,
+		count = embedded and embedded.kind == "count_set" and embedded.amount or nil,
+		body = body,
 		is_reference = is_ref,
 		is_multiline = is_multiline or false,
 		line = line_num,
@@ -176,7 +305,10 @@ function M.tags_summary(tags)
 	local s = {}
 	local seen = {}
 	for _, t in ipairs(tags) do
-		s[t.type] = s[t.type] or { label = TAG_TYPES[t.type].plural, count = 0 }
+		local known = TAG_TYPES[t.type]
+		-- A type the plugin does not know is still a tag: it is counted
+		-- under its own name.
+		s[t.type] = s[t.type] or { label = known and known.plural or t.type, count = 0 }
 		local key = (t.name or ""):lower()
 		seen[t.type] = seen[t.type] or {}
 		if not seen[t.type][key] then

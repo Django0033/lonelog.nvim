@@ -2,6 +2,7 @@ local M = {}
 
 -- Cache per buffer: maps bufnr -> { changedtick, names }
 -- names is a table of type_key -> name[] (e.g. N -> { "Jonah", "Alice" })
+-- every entry also carries the values known for the elements of that type
 local cache = {}
 
 function M.refresh_completions(bufnr)
@@ -18,11 +19,44 @@ function M.refresh_completions(bufnr)
 	local groups = {}
 	for _, tag in ipairs(tags) do
 		if tag.name and tag.name ~= "" then
-			groups[tag.type] = groups[tag.type] or {}
-			if not groups[tag.type][tag.name] then
-				groups[tag.type][tag.name] = tag.tags
+			-- The type is indexed in upper case, the way it is written.
+			local type_key = tostring(tag.type):upper()
+			groups[type_key] = groups[type_key] or {}
+			if not groups[type_key][tag.name] then
+				groups[type_key][tag.name] = tag.tags
 			end
 		end
+	end
+
+	-- The values known for every element: its plain values, its categories
+	-- with their members and its numeric fields.
+	local states = require("lonelog.parsers.tag_state").resolve(tags)
+	local values = {}
+	for _, state in ipairs(states) do
+		local type_key = tostring(state.type):upper()
+		values[type_key] = values[type_key] or {}
+
+		local list, seen = {}, {}
+		local function add(item)
+			if type(item) == "string" and item ~= "" and not seen[item] then
+				seen[item] = true
+				table.insert(list, item)
+			end
+		end
+		for _, value in ipairs(state.values or {}) do
+			add(value)
+		end
+		for category, members in pairs(state.categories or {}) do
+			add(category)
+			for _, member in ipairs(members) do
+				add(member)
+			end
+		end
+		for field in pairs(state.numerics or {}) do
+			add(field)
+		end
+		table.sort(list)
+		values[type_key][state.name] = list
 	end
 
 	local fresh = {}
@@ -34,7 +68,44 @@ function M.refresh_completions(bufnr)
 		table.sort(list)
 		fresh[type_key] = { names = list, tags_by_name = name_map }
 	end
+	for type_key, name_map in pairs(values) do
+		fresh[type_key] = fresh[type_key] or { names = {}, tags_by_name = {} }
+		fresh[type_key].values = name_map
+	end
+
 	cache[bufnr] = { changedtick = changedtick, names = fresh }
+end
+
+-- The values known for the element being written.
+local function value_items(entry, type_key, name, query)
+	local known = entry.names[type_key]
+	if not known or not known.values then
+		return {}
+	end
+
+	local list = known.values[name]
+	if not list then
+		-- The name may be written with another case.
+		local lower = name:lower()
+		for element, values in pairs(known.values) do
+			if element:lower() == lower then
+				list = values
+				break
+			end
+		end
+	end
+	if not list then
+		return {}
+	end
+
+	local q = query:gsub("%]$", ""):lower()
+	local items = {}
+	for _, value in ipairs(list) do
+		if q == "" or value:lower():find(q, 1, true) then
+			table.insert(items, { word = value, menu = name })
+		end
+	end
+	return items
 end
 
 function M.complete_tag()
@@ -47,16 +118,24 @@ function M.complete_tag()
 
 	local before_cursor = line:sub(1, col + 1)
 
-	local s, e, hash, type_key, query = before_cursor:find("%[(#?)([%w]+):([^%]|]*)$")
+	-- The tag being written starts at the last bracket before the cursor that
+	-- opens a tag.
+	local s
+	local search_from = 1
+	while true do
+		local from = before_cursor:find("[", search_from, true)
+		if not from then
+			break
+		end
+		if before_cursor:sub(from):match("^%[((#?)[%w]+:)") then
+			s = from
+		end
+		search_from = from + 1
+	end
 	if not s then
 		return
 	end
-
-	local type_upper = type_key:upper()
-	local tags_mod = require("lonelog.parsers.tags")
-	if not tags_mod.TAG_TYPES[type_upper] then
-		return
-	end
+	local rest = before_cursor:sub(s)
 
 	local bufnr = vim.api.nvim_get_current_buf()
 	M.refresh_completions(bufnr)
@@ -65,6 +144,28 @@ function M.complete_tag()
 	if not entry then
 		return
 	end
+
+	-- The value position: the text after a pipe belongs to an element.
+	local hash, type_key, name, query = rest:match("^%[(#?)([%w]+):([^%|]*)%|(.*)$")
+	if hash ~= nil then
+		local items = value_items(entry, type_key:upper(), name, query)
+		if #items == 0 then
+			return
+		end
+		-- The value starts right after the pipe.
+		local pipe = rest:find("|", 1, true)
+		vim.fn.complete(s + pipe, items)
+		return
+	end
+
+	-- The name position.
+	local name_hash, name_type, name_query = rest:match("^%[(#?)([%w]+):([^|]*)%s*$")
+	if name_hash == nil then
+		return
+	end
+	name_query = name_query:gsub("%]$", "")
+
+	local type_upper = name_type:upper()
 	local all = entry.names[type_upper]
 	if not all then
 		return
@@ -74,7 +175,7 @@ function M.complete_tag()
 		return
 	end
 
-	local q = query:lower()
+	local q = name_query:lower()
 	local matches = {}
 	for _, name in ipairs(name_list) do
 		if q == "" or name:lower():find(q, 1, true) then
@@ -114,7 +215,7 @@ function M.complete_tag()
 	-- s = position of [, hash = # or "", type_key = N/L/PC/...
 	-- s + #hash + #type_key = position of :
 	-- s + #hash + #type_key + 2 = position after : and its following char
-	local startcol = s + #hash + #type_key + 2
+	local startcol = s + #name_hash + #name_type + 2
 	vim.fn.complete(startcol, items)
 end
 

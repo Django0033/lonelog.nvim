@@ -173,11 +173,11 @@ local function progress_from_cache(progress, session)
 	local result = { clocks = 0, tracks = 0, timers = 0, completed = {} }
 	for _, p in ipairs(progress) do
 		if p.line >= session.start_line and p.line < session.end_line then
-			if p.type == "E" or p.type == "CLOCK" then
+			if p.type == "E" or p.type == "CLOCK" or p.type == "Clock" then
 				result.clocks = result.clocks + 1
-			elseif p.type == "TRACK" then
+			elseif p.type == "TRACK" or p.type == "Track" then
 				result.tracks = result.tracks + 1
-			elseif p.type == "TIMER" then
+			elseif p.type == "TIMER" or p.type == "Timer" then
 				result.timers = result.timers + 1
 			end
 			if p.current and p.max and p.current >= p.max then

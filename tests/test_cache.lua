@@ -71,6 +71,21 @@ local _bufs = {
       "d: 4df[-1, 0, 1, 0] = 0",
     },
   },
+  -- The states of the resolved elements: an NPC mentioned twice, a clock
+  -- recorded absolutely and relatively, and an event without a counter.
+  [8] = {
+    changedtick = 1,
+    lines = {
+      "[N:Jonah|friendly|injured]",
+      "",
+      "",
+      "",
+      "[N:Jonah|captured]",
+      "[Clock:Sospecha 3/6]",
+      "[Clock:Sospecha+1]",
+      "[E:Colapso del puente]",
+    },
+  },
 }
 
 _G.vim = {
@@ -391,17 +406,18 @@ do
   local torch = find_progress(data.progress, "Torch")
   check("progress: Torch exists", torch ~= nil, true)
   if torch then
-    check("progress: Torch type", torch.type, "E")
+    -- The deprecated shape "[E:Torch 3/6]" is read as a clock.
+    check("progress: Torch type", torch.type, "Clock")
     check("progress: Torch current", torch.current, 3)
     check("progress: Torch max", torch.max, 6)
     check("progress: Torch has line", type(torch.line) == "number", true)
   end
 
-  -- CLOCK -> type "E"
+  -- CLOCK
   local alert = find_progress(data.progress, "Alert")
   check("progress: Alert exists", alert ~= nil, true)
   if alert then
-    check("progress: Alert type (CLOCK->E)", alert.type, "E")
+    check("progress: Alert type", alert.type, "Clock")
     check("progress: Alert current", alert.current, 2)
     check("progress: Alert max", alert.max, 5)
   end
@@ -410,7 +426,7 @@ do
   local burnout = find_progress(data.progress, "Burnout")
   check("progress: Burnout exists", burnout ~= nil, true)
   if burnout then
-    check("progress: Burnout type", burnout.type, "TIMER")
+    check("progress: Burnout type", burnout.type, "Timer")
     check("progress: Burnout current", burnout.current, 3)
     check("progress: Burnout max", burnout.max, nil)
   end
@@ -419,7 +435,7 @@ do
   local journey = find_progress(data.progress, "Journey")
   check("progress: Journey exists", journey ~= nil, true)
   if journey then
-    check("progress: Journey type", journey.type, "TRACK")
+    check("progress: Journey type", journey.type, "Track")
     check("progress: Journey current", journey.current, 3)
     check("progress: Journey max", journey.max, 10)
   end
@@ -873,6 +889,56 @@ do
   check("rolls: deprecated 4df counted", fate.total_rolls, 1)
   check("rolls: deprecated 4df notation", fate_entry and fate_entry.notation, "4df")
   check("rolls: deprecated 4df total", fate_entry and fate_entry.sum, 0)
+end
+
+-- =============================================
+-- 33. The cache serves the resolved state
+-- =============================================
+do
+  cache.invalidate(8)
+  local data = cache.get(8)
+
+  -- The states of every element
+  check("states: is a table", type(data.states) == "table", true)
+
+  local jonah_state
+  for _, state in ipairs(data.states) do
+    if state.type == "N" and state.name == "Jonah" then
+      jonah_state = state
+      break
+    end
+  end
+  check("states: Jonah exists", jonah_state ~= nil, true)
+  if jonah_state then
+    check_table("states: Jonah values", jonah_state.values, { "friendly", "injured", "captured" })
+    check("states: Jonah first_seen", jonah_state.first_seen, 1)
+    check("states: Jonah last_seen", jonah_state.last_seen, 5)
+    check("states: Jonah mention_count", jonah_state.mention_count, 2)
+  end
+
+  -- The entity entry carries the state
+  local jonah = find_entity(data.npcs, "Jonah")
+  check("npcs: Jonah exists", jonah ~= nil, true)
+  if jonah then
+    check("npcs: Jonah carries a state", type(jonah.state) == "table", true)
+    if jonah.state then
+      check_table("npcs: Jonah state values", jonah.state.values, { "friendly", "injured", "captured" })
+      check("npcs: Jonah state is the state of the list", jonah.state == jonah_state, true)
+    end
+  end
+
+  -- The progress array follows the resolved counter
+  local sospecha = find_progress(data.progress, "Sospecha")
+  check("progress: Sospecha exists", sospecha ~= nil, true)
+  if sospecha then
+    check("progress: Sospecha current", sospecha.current, 4)
+    check("progress: Sospecha max", sospecha.max, 6)
+    check("progress: Sospecha type", sospecha.type, "Clock")
+  end
+
+  -- An event without a counter is not a progress element
+  check("progress: the event is not a progress element", find_progress(data.progress, "Colapso del puente"), nil)
+  check("progress: count", #data.progress, 1)
 end
 
 -- =============================================
