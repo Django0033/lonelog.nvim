@@ -53,18 +53,25 @@ for suite in "${suites[@]}"; do
 done
 
 runner=("$lua_bin")
+have_timeout=0
 if command -v timeout >/dev/null 2>&1; then
   # 300s per suite: long enough for a slow suite, short enough that a hung
   # one cannot hold the check command forever.
   runner=(timeout 300 "$lua_bin")
+  have_timeout=1
 else
   echo "note: no 'timeout' command available, suites run without a time limit" >&2
 fi
 
 failed=()
 for suite in "${suites[@]}"; do
-  if [ ! -f "$suite" ]; then
+  if [ ! -e "$suite" ]; then
     echo "test suite: no such suite file: $suite" >&2
+    failed+=("$suite")
+    continue
+  fi
+  if [ ! -f "$suite" ]; then
+    echo "test suite: not a regular file: $suite" >&2
     failed+=("$suite")
     continue
   fi
@@ -72,7 +79,13 @@ for suite in "${suites[@]}"; do
   status=$?
   if [ "$status" -ne 0 ]; then
     case "$status" in
-      124) echo "test suite: $suite exceeded the 300s limit or exited 124" >&2 ;;
+      124)
+        if [ "$have_timeout" -eq 1 ]; then
+          echo "test suite: $suite exceeded the 300s limit or exited 124" >&2
+        else
+          echo "test suite: $suite exited 124" >&2
+        fi
+        ;;
       125 | 126 | 127) echo "test suite: $suite could not be executed (status $status)" >&2 ;;
     esac
     failed+=("$suite")
