@@ -2,16 +2,22 @@
 schema: spec-driven
 
 context: |
-  Tech stack: Pure Lua 5.5, Neovim plugin
+  Tech stack: Lua 5.1+ (LuaJIT in Neovim), Neovim 0.8+ plugin, pure Lua with
+    zero external dependencies.
   Architecture: Module-based with lazy loading via require(). Single entry point
     lua/lonelog/init.lua exposes M.setup(opts). Submodules: config, dice, oracle,
-    ui, parsers (tags, scenes, tables), commands (session, narrative, note, summary,
-    progress, campaign), plugin (keymaps, commands, helpers), addons (combat,
-    dungeon, resources). after/syntax/markdown/ for syntax highlighting.
+    completion, roll_line, cache/init.lua (resolved states in data.states, state
+    on every entity entry), ui, parsers (tags, tag_value, tag_state, roll, verdict,
+    scenes, tables, prose, combat), commands (session, narrative, note, summary,
+    progress, campaign, roll_history), plugin (keymaps, commands, helpers), addons
+    (combat, dungeon, resources). after/syntax/markdown/ for syntax highlighting.
     doc/lonelog.txt for Vimdoc help.
-  Testing: Custom standalone Lua test harness. 22 test files in tests/.
+  Testing: Custom standalone Lua test harness. 29 test suites in tests/.
     Each file has #!/usr/bin/env lua shebang, mocks _G.vim global,
     uses package.path to require source modules. Prints PASS/FAIL, exits 1 on failure.
+    scripts/test.sh is the documented check command: it runs every tests/test_*.lua
+    suite or selected relative suite paths, probes luajit/lua5.x/lua for Lua 5.2
+    syntax support, gives each suite 300 s, and exits 0/1/2/127.
     No test framework (no busted/plenary). No coverage tool. No linter/formatter/type-checker.
   Style: Tab indentation (mixed tabs/spaces observed). Local M = {} module pattern.
     snake_case for functions and variables. Kebab-case filenames.
@@ -21,7 +27,7 @@ strict_tdd: true
 
 testing:
   command: lua tests/test_<module>.lua
-  batch_command: 'for f in tests/test_*.lua; do lua "$f" 2>&1 | tail -3; done'
+  batch_command: 'bash scripts/test.sh'
   framework: custom (standalone Lua scripts)
   layers:
     unit: true
@@ -32,10 +38,12 @@ testing:
   type_checker: false
   formatter: false
   notes: >
-    No test framework detected. Use per-file execution.
-    All 22 tests currently pass (0 failed).
+    No test framework detected. Per-suite standalone scripts plus the batch
+    runner `bash scripts/test.sh` (300 s per suite, exit codes 0/1/2/127).
+    All 29 suites currently pass (0 failed).
     Strict TDD is viable with manual runner — write test, run with
-    `lua tests/test_<module>.lua`, verify RED, implement, verify GREEN.
+    `lua tests/test_<module>.lua` or `bash scripts/test.sh`, verify RED,
+    implement, verify GREEN.
 
 rules:
   proposal:

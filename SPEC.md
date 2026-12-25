@@ -8,21 +8,46 @@ A Neovim plugin for solo tabletop RPG players: oracles, dice rolling, and Lonelo
 
 **Target users**: Solo tabletop RPG players who use Neovim as their creative writing tool.
 
+## Notation support (v1.7.0)
+
+The plugin implements the [Lonelog notation standard](https://github.com/valgur/lonelog) v1.7.0 — dice lines (`d:`), typed and accumulating tags (`[Type:Name|…]`), resolved element state, deprecated shapes, and scene markers. The normative grammar is documented in [`README.md`](./README.md#notation), `:help lonelog` ([`doc/lonelog.txt`](./doc/lonelog.txt)), and the living capability specs under [`openspec/specs/`](./openspec/specs/); those are the source of truth rather than a duplicate grammar in this file.
+
 ## Project Structure
 
 ```
 lonelog.nvim/
 ├── lua/lonelog/
-│   ├── init.lua           # Entry point, public API
-│   ├── config.lua         # Configuration handling
-│   ├── oracle.lua         # Oracle system
+│   ├── init.lua           # Entry point, setup(), public API
+│   ├── config.lua         # Configuration defaults and validation
 │   ├── dice.lua           # Dice rolling engine
-│   └── ui/
-│       ├── ui.lua         # Floating windows, result display
-│       ├── sidebar.lua    # Native picker (Telescope alternative)
-│       └── parsers.lua    # Lonelog tags and scenes parser
-├── plugin/
-│   └── lonelog.lua        # Commands and keymaps
+│   ├── oracle.lua         # Oracle system
+│   ├── roll_line.lua      # In-buffer dice/table/generator resolution
+│   ├── completion.lua     # Tag name/value autocomplete
+│   ├── cache/init.lua     # Parsed elements cache with resolved states
+│   ├── parsers/           # Structured data extraction
+│   │   ├── tags.lua       # Tag parsing and browser
+│   │   ├── tag_value.lua  # Typed tag values and deprecated shapes
+│   │   ├── tag_state.lua  # Accumulated element state resolver
+│   │   ├── roll.lua       # Pure d: line parser
+│   │   ├── verdict.lua    # Verdict synonyms and rewriting
+│   │   ├── scenes.lua     # Scene markers and navigation
+│   │   ├── tables.lua     # Inline tables
+│   │   ├── prose.lua      # Meta notes, dialogues, narrative blocks
+│   │   └── combat.lua     # [COMBAT] blocks
+│   ├── commands/          # User actions (:Lonelog*)
+│   │   ├── campaign.lua, multiline_tag.lua, narrative.lua, note.lua
+│   │   ├── progress.lua, roll_history.lua, session.lua
+│   │   └── summary.lua, summary/{init,format}.lua
+│   ├── addons/            # Optional combat/, dungeon/, resources/ modules
+│   ├── plugin/            # commands.lua, keymaps.lua, helpers.lua
+│   ├── ui.lua             # Compatibility index for UI exports
+│   └── ui/                # buffer.lua, floating.lua, picker.lua, sidebar.lua,
+│                          # parsers.lua (compatibility index)
+├── plugin/lonelog.lua     # Vim plugin entry point
+├── after/syntax/markdown/ # Syntax highlighting (lonelog.vim)
+├── doc/lonelog.txt        # Vimdoc help (:help lonelog)
+├── scripts/test.sh        # Test suite runner
+├── tests/                 # 29 standalone test suites + fixtures/ and helpers/
 ├── README.md
 └── SPEC.md
 ```
@@ -33,18 +58,22 @@ lonelog.nvim/
 
 ```lua
 {
-  -- Keybindings
+  -- Keybindings (subset; see :help lonelog-keymaps and lua/lonelog/config.lua)
   keymaps = {
     oracle = "<leader>lO",
     dice = "<leader>lD",
     tags = "<leader>lT",
     scenes = "<leader>lS",
+    chaos = "<leader>lC",
+    insert_result = "<leader>lI",
+    roll_line = "<leader>lR",
+    roll_history = "<leader>lH",
     d4 = "<leader>ld4",
     d6 = "<leader>ld6",
     d8 = "<leader>ld8",
-    d10 = "<leader>lda",
-    d12 = "<leader>ldb",
-    d20 = "<leader>ldw",
+    d10 = "<leader>ldx",
+    d12 = "<leader>ldz",
+    d20 = "<leader>ldt",
     d100 = "<leader>ldc",
   },
 
@@ -55,22 +84,33 @@ lonelog.nvim/
   sidebar = { width = 50 },
 
   -- Floating window options
-  float = {
-    border = "rounded",
-    height = 0.4,
-    width = 0.6,
-  },
+  float = { border = "rounded", height = 0.4, width = 0.6 },
 
   -- Oracle settings
   oracle = {
     default_table = "fate",
+    persist_chaos = true,
+    chaos_file = "chaos_factor.json",
+    custom_tables = {},
   },
 
   -- Dice settings
-  dice = {
-    max_dice = 100,
-    max_sides = 1000,
+  dice = { max_dice = 100, max_sides = 1000 },
+  prompt_for_scene_context = true,
+
+  campaign = {
+    default_ruleset = "",
+    default_genre = "",
+    default_player = "",
   },
+
+  addons = {
+    combat = false,
+    dungeon = false,
+    resources = false,
+  },
+
+  highlight = {},
 }
 ```
 

@@ -268,7 +268,7 @@ The `ui/parsers.lua` module provides unified exports for both parsers.
 
 ## Testing
 
-**Test Suite:** 22 test suites — all passing (525+ tests total)
+**Test Suite:** 29 test suites — all passing (940 assertions as of the v1.7.0 alignment). The documented check command is `bash scripts/test.sh` (per-suite standalone Lua scripts; 300 s per suite, exit codes 0/1/2/127).
 
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
@@ -280,7 +280,7 @@ The `ui/parsers.lua` module provides unified exports for both parsers.
 | `test_roll_line.lua` | 33 | In-buffer dice resolution, multi-roll |
 | `test_progress.lua` | 28 | Progress element parsing |
 | `test_integration.lua` | 20 | Full picker flows, mock vim.ui.select |
-| +14 more | ~ | Tables, combat, dungeon, room, prose, etc. |
+| +21 more | ~ | Tables, combat, dungeon, room, prose, tag value/state, roll parser, spec conformance, etc. |
 
 **Test Strategy:** Full `vim` mock with `api`, `fn`, `o` modules for standalone execution.
 
@@ -316,6 +316,17 @@ Features added between the initial commits and the refactoring session:
 
 ---
 
+## Lonelog v1.7.0 Alignment (2026-12-25)
+
+The plugin now targets the Lonelog notation standard v1.7.0. Two archived changes document the alignment work:
+
+- `openspec/changes/archive/2026-12-25-lonelog-v1.7-roll-lines/` — five slices plus one review fixup. Commits recorded in `apply-progress.md` with their slice deliverables: `8d1a4ef` (S1 dice grammar: keep/drop, percentile, Fate variants, pools, space rule, display), `eb413c9` (S2 spec conformance fixtures + harness), `a34a511` (S3 roll line parser, canonical + deprecated shapes), `4bec1f3` (S4 in-place rewrite + verdict rules), `5a8cdc2` (S5 cache counts v1.7 rolls), `061455b` (lowercase fate dice recognised; dead fallback removed). Verified in `verify-report.md`: 968 assertions, 0 failures; conformance harness 127 PASS / 45 PENDING / 0 FAIL.
+- `openspec/changes/archive/2026-12-25-lonelog-v1.7-tag-state/` — pure value model (`lua/lonelog/parsers/tag_value.lua`), accumulated state resolver (`lua/lonelog/parsers/tag_state.lua`), and wiring into `cache/init.lua`, `commands/progress.lua`, and `completion.lua`. Verified in `verify-report.md`: 29 suites, 940 assertions, 0 failures.
+
+The documented check command is `bash scripts/test.sh`: 29 suites, all passing.
+
+---
+
 ## Features Pendientes
 
 Ver [`TODO.md`](./TODO.md) — lista unificada con todos los items pendientes del proyecto.
@@ -325,8 +336,8 @@ Ver [`TODO.md`](./TODO.md) — lista unificada con todos los items pendientes de
 Contributions are welcome. Please ensure all tests pass before submitting pull requests.
 
 ```bash
-# Run tests (if test runner is configured)
-make test
+# Run the full test suite
+bash scripts/test.sh
 ```
 
 ---

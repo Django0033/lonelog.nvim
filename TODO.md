@@ -5,7 +5,7 @@ Lista unificada de features pendientes.
 ## S — Small (~60–120 líneas)
 
 - [x] **Tag Search by Name** — filtro de búsqueda al abrir el tags picker
-- [ ] **Dice Roll History** — UI para ver historial de tiradas (infraestructura ya implementada)
+- [x] **Dice Roll History** — UI para ver historial de tiradas y resultados de oráculos (`:LonelogRollHistory`)
 - [ ] **Dice Macro System** — secuencias con nombre en config (ej. `attack = "2d6+3"`)
 - [x] **Custom Oracle Tables** — tablas de oráculo personalizadas con entradas ponderadas
 - [ ] **Dead Roster Detection** — excluir muertos del roster automático en bloques `[COMBAT]`

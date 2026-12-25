@@ -1,70 +1,70 @@
 *lonelog.txt*    Lonelog: Solo RPG toolkit for Neovim
 
 ==============================================================================
-CONTENTS                                                *lonelog-contents*
+CONTENTS                                                    *lonelog-contents*
 
-  1. Introduction  ........................................ |lonelog-intro|
-  2. Installation  ........................................ |lonelog-install|
-  3. Configuration ........................................ |lonelog-config|
-  4. Commands ............................................. |lonelog-commands|
-    4.1 Main picker ...................................... |lonelog-command-Lonelog|
-    4.2 Oracles .......................................... |lonelog-command-oracle|
-    4.3 Dice ............................................. |lonelog-command-dice|
-    4.4 Notation symbols ................................. |lonelog-command-symbols|
-    4.5 Tags ............................................. |lonelog-command-tags|
-    4.6 Scenes ........................................... |lonelog-command-scenes|
-    4.7 Progress elements ................................ |lonelog-command-progress|
-    4.8 Inline rolling ................................... |lonelog-command-roll|
-    4.9 Session headers .................................. |lonelog-command-session|
-  4.10 Scene navigation ................................. |lonelog-command-scene-nav|
-  4.11 Narrative blocks ................................. |lonelog-command-narrative|
-   4.12 Meta notes ........................................ |lonelog-command-note|
-   4.13 Multi-line tags ................................... |lonelog-command-mltag|
-    4.14 Campaign header ................................... |lonelog-command-campaign|
-    4.15 Session summary .................................. |lonelog-command-summary|
-     4.16 Combat block ...................................... |lonelog-command-combat|
-     4.17 Round markers ...................................... |lonelog-command-round|
-     4.18 Dungeon Status Block ............................... |lonelog-command-dungeon-status|
-     4.19 Room Navigation .................................... |lonelog-command-room-nav|
-     4.20 Room State Editor .................................. |lonelog-command-room-state|
-     4.21 Combat Status ..................................... |lonelog-command-combat-status|
-       5. Keymaps ............................................. |lonelog-keymaps|
-  6. Lonelog notation .................................... |lonelog-notation|
-    6.1 Core symbols ..................................... |lonelog-notation-symbols|
-    6.2 Tag format ....................................... |lonelog-notation-tags|
-    6.3 Progress elements ................................ |lonelog-notation-progress|
-    6.4 Scene markers .................................... |lonelog-notation-scenes|
-    6.5 Dice notation .................................... |lonelog-notation-dice|
-    6.6 Inline tables .................................... |lonelog-notation-tables|
-    6.7 Generator blocks ................................. |lonelog-notation-gen|
-    6.8 Session headers .................................. |lonelog-notation-session|
-  6.9 Narrative excerpts ................................ |lonelog-notation-narrative|
-  7. Oracle system ........................................ |lonelog-oracle|
-  8. Tag autocomplete ..................................... |lonelog-completion|
-  9. Floating results ..................................... |lonelog-float|
-  10. Add-ons (Lonelog spec) .............................. |lonelog-addons|
-    10.1 Combat add-on ................................... |lonelog-addon-combat|
-    10.2 Dungeon add-on .................................. |lonelog-addon-dungeon|
-    10.3 Resources add-on ................................ |lonelog-addon-resources|
-  11. Tips and workflows .................................. |lonelog-tips|
-  12. Public API .......................................... |lonelog-api|
-
-  13. Syntax highlighting ................................. |lonelog-syntax|
-
-  14. Requirements ........................................ |lonelog-requirements|
+1. Introduction .............................................. |lonelog-intro|
+2. Installation ............................................ |lonelog-install|
+3. Configuration ............................................ |lonelog-config|
+4. Commands ............................................... |lonelog-commands|
+  4.1 Main picker .................................. |lonelog-command-Lonelog|
+  4.2 Oracles ....................................... |lonelog-command-oracle|
+  4.3 Dice ............................................ |lonelog-command-dice|
+  4.4 Notation symbols ............................. |lonelog-command-symbols|
+  4.5 Tags ............................................ |lonelog-command-tags|
+  4.6 Scenes ........................................ |lonelog-command-scenes|
+  4.7 Progress elements ........................... |lonelog-command-progress|
+  4.8 Inline rolling .................................. |lonelog-command-roll|
+  4.9 Session headers .............................. |lonelog-command-session|
+  4.10 Scene navigation .......................... |lonelog-command-scene-nav|
+  4.11 Narrative blocks .......................... |lonelog-command-narrative|
+   4.12 Meta notes .................................... |lonelog-command-note|
+   4.13 Multi-line tags .............................. |lonelog-command-mltag|
+   4.14 Campaign header ........................... |lonelog-command-campaign|
+   4.15 Session summary ............................ |lonelog-command-summary|
+    4.16 Combat block ............................... |lonelog-command-combat|
+    4.17 Round markers ............................... |lonelog-command-round|
+    4.18 Dungeon Status Block ............... |lonelog-command-dungeon-status|
+    4.19 Room Navigation .......................... |lonelog-command-room-nav|
+    4.20 Room State Editor ...................... |lonelog-command-room-state|
+    4.21 Combat Status ....................... |lonelog-command-combat-status|
+    5. Keymaps ............................................. |lonelog-keymaps|
+6. Lonelog notation ....................................... |lonelog-notation|
+  6.1 Core symbols ................................ |lonelog-notation-symbols|
+  6.2 Tag format ..................................... |lonelog-notation-tags|
+  6.3 Progress elements .......................... |lonelog-notation-progress|
+  6.4 Scene markers ................................ |lonelog-notation-scenes|
+  6.5 Dice notation .................................. |lonelog-notation-dice|
+  6.6 Dice lines (d:) ........................... |lonelog-notation-dice-line|
+  6.7 Inline tables ................................ |lonelog-notation-tables|
+  6.8 Generator blocks ................................ |lonelog-notation-gen|
+  6.9 Session headers ............................. |lonelog-notation-session|
+  6.10 Narrative excerpts ....................... |lonelog-notation-narrative|
+7. Oracle system ............................................ |lonelog-oracle|
+8. Tag autocomplete ..................................... |lonelog-completion|
+9. Floating results .......................................... |lonelog-float|
+10. Add-ons (Lonelog spec) .................................. |lonelog-addons|
+  10.1 Combat add-on .................................. |lonelog-addon-combat|
+  10.2 Dungeon add-on ................................ |lonelog-addon-dungeon|
+  10.3 Resources add-on ............................ |lonelog-addon-resources|
+11. Tips and workflows ........................................ |lonelog-tips|
+12. Public API ................................................. |lonelog-api|
+13. Syntax highlighting ..................................... |lonelog-syntax|
+14. Requirements ...................................... |lonelog-requirements|
 ==============================================================================
-1. INTRODUCTION                                        *lonelog-intro*
+1. INTRODUCTION                                                *lonelog-intro*
 
 lonelog.nvim is a solo tabletop RPG toolkit for Neovim. It provides oracles,
 dice rolling, notation insertion, tag and scene navigation, inline tables,
 and clock/track/timer tracking — all in pure Lua with zero external
 dependencies.
 
-The plugin implements the Lonelog notation standard (v1.4.1) by Roberto
+The plugin implements the Lonelog notation standard (v1.7.0) by Roberto
 Bisceglie, a structured markdown format for solo RPG session logs.
 
 Key features:
-  - Dice engine: 2d6+3, 2d20kh1, 4d6!, 6d6>>4, 2d6>7, 4df, >=, <=, vs
+  - Dice engine: 2d6+3, 2d20kh1, 4d6!, 5d6>=5, 4d6<=3, 2d6>7, 6d6>>4,
+    d%, 4dF, 4dF.1, pools, core vs targets, >=, <=
   - Oracle system: Fate, Binary, Mythic with persistent chaos factor
   - Tag navigation: NPCs, locations, threads, PCs, foes, rooms, inventory
     with search filtering in the native browser
@@ -86,7 +86,7 @@ Key features:
   - Zero dependencies (pure Lua)
 
 ==============================================================================
-2. INSTALLATION                                        *lonelog-install*
+2. INSTALLATION                                              *lonelog-install*
 
 lazy.nvim~
 >
@@ -136,7 +136,7 @@ vim-pack (built-in)~
 <
 
 ==============================================================================
-3. CONFIGURATION                                       *lonelog-config*
+3. CONFIGURATION                                              *lonelog-config*
 
 Call setup() with an optional table of overrides. All keys and defaults:
 >
@@ -159,7 +159,8 @@ Call setup() with an optional table of overrides. All keys and defaults:
     oracle = {
       default_table = "fate",          -- "fate", "binary", or "mythic"
       persist_chaos = true,             -- save chaos factor to disk
-      chaos_file = "chaos_factor.json", -- filename in stdpath("data")/lonelog/
+      -- chaos_file is stored in stdpath("data")/lonelog/
+      chaos_file = "chaos_factor.json",
       custom_tables = {},               -- user-defined weighted oracles
     },
 
@@ -176,7 +177,8 @@ Call setup() with an optional table of overrides. All keys and defaults:
     -- All add-ons are disabled by default.
     addons = {
       combat  = false, -- set true for :LonelogCombat, :LonelogRound
-      dungeon = false, -- set true for :LonelogDungeonStatus, :LonelogRoomGo, :LonelogRoomState
+      -- set true for :LonelogDungeonStatus, :LonelogRoomGo, :LonelogRoomState
+      dungeon = false,
     },
 
     -- All keymaps (see |lonelog-keymaps| for defaults)
@@ -271,8 +273,11 @@ Config key: addons~
 
     addons = {
       combat   = true,    -- :LonelogCombat, :LonelogRound
-      dungeon  = true,    -- :LonelogDungeonStatus, :LonelogRoomGo, :LonelogRoomState
-      resources = true,   -- :LonelogResourcesBlock, :LonelogSupplyRoll, :LonelogWealthDelta, :LonelogInvDelta, :LonelogItemState, :LonelogSlotInsert
+      dungeon   = true,   -- :LonelogDungeonStatus, :LonelogRoomGo,
+                          -- :LonelogRoomState
+      resources = true,   -- :LonelogResourcesBlock, :LonelogSupplyRoll,
+                          -- :LonelogWealthDelta, :LonelogInvDelta,
+                          -- :LonelogItemState, :LonelogSlotInsert
     }
 
 Config key: highlight~
@@ -297,16 +302,16 @@ Config key: highlight~
   after |setup()| completes, so user keymap overrides are respected.
 
 ==============================================================================
-4. COMMANDS                                              *lonelog-commands*
+4. COMMANDS                                                 *lonelog-commands*
 
-4.1 Main picker                                    *:Lonelog* *lonelog-command-Lonelog*
+4.1 Main picker                           *:Lonelog* *lonelog-command-Lonelog*
 >
   :Lonelog
 <
   Opens the main action picker with options: Oracle, Dice, Tags, Scenes.
   Select an action to run its sub-picker or prompt.
 
-4.2 Oracles                                    *:LonelogOracle* *lonelog-command-oracle*
+4.2 Oracles                          *:LonelogOracle* *lonelog-command-oracle*
 >
   :LonelogOracle [table]
 <
@@ -326,8 +331,8 @@ Config key: highlight~
 
   Also see |lonelog-oracle|.
 
-4.3 Dice                                          *:LonelogDice* *:LonelogDiceRoll*
-                                                    *lonelog-command-dice*
+4.3 Dice                                     *:LonelogDice* *:LonelogDiceRoll*
+                                                        *lonelog-command-dice*
 >
   :LonelogDice
   :LonelogDiceRoll 2d6+3
@@ -346,8 +351,8 @@ Config key: highlight~
 
   Also see |lonelog-notation-dice| for supported notation grammar.
 
-4.4 Notation symbols                         *:LonelogSymbol* *:LonelogActionSequence*
-                                               *:LonelogOracleSequence*
+4.4 Notation symbols                 *:LonelogSymbol* *:LonelogActionSequence*
+                                                      *:LonelogOracleSequence*
 >
   :LonelogSymbol @
   :LonelogSymbol ?
@@ -377,7 +382,7 @@ Config key: highlight~
     => [consequence]
 <
 
-4.5 Tags                    *:LonelogTag* *:LonelogTags* *lonelog-command-tags*
+4.5 Tags                   *:LonelogTag* *:LonelogTags* *lonelog-command-tags*
 >
   :LonelogTag npc
   :LonelogTag location
@@ -406,8 +411,8 @@ Config key: highlight~
 
   Also see |lonelog-notation-tags| for tag format.
 
-4.6 Scenes                         *:LonelogScenes* *:LonelogSceneMarker*
-                                                  *lonelog-command-scenes*
+4.6 Scenes                              *:LonelogScenes* *:LonelogSceneMarker*
+                                                      *lonelog-command-scenes*
 >
   :LonelogScenes
 <
@@ -434,10 +439,10 @@ Config key: highlight~
 
   Also see |lonelog-notation-scenes| for scene ID format.
 
-4.7 Progress elements                    *:LonelogInsertClock*
-                                        *:LonelogInsertTrack*
-                                        *:LonelogInsertTimer*
-                                        *lonelog-command-progress*
+4.7 Progress elements                                    *:LonelogInsertClock*
+                                                         *:LonelogInsertTrack*
+                                                         *:LonelogInsertTimer*
+                                                    *lonelog-command-progress*
 >
   :LonelogInsertClock [name]
   :LonelogInsertTrack [name]
@@ -455,33 +460,43 @@ Config key: highlight~
     needed. Timers never prompt for max (they have no max value).
 
   Behaviour by element:
-    Clock   - [E:Name 0/5]  Increments +1 towards max
+    Clock   - [Clock:Name 0/5]  Increments +1 towards max
     Track   - [Track:Name 0/5]  Increments +1 towards max
     Timer   - [Timer:Name 0]    Decrements -1 towards 0
 
-  If the tag is found and incomplete, the value is updated in place. If
-  the tag is missing or already complete, a fresh tag is inserted at the
-  cursor with the specified max (or default 5).
+  The current value comes from the resolved state of the element, so
+  relative counters work as well. If the tag is found and incomplete, its
+  last mention is rewritten with the new absolute value, preserving any
+  pipe-separated metadata. If the tag is missing or already complete, a
+  fresh tag is inserted at the cursor with the specified max (or 5).
 
   Tag format:
 >
-    [E:Alarm 3/6]         - Event clock, name "Alarm", 3 of 6
+    [Clock:Alarm 3/6]     - Clock, name "Alarm", 3 of 6
     [Track:Escape 5/8]    - Progress track, name "Escape", 5 of 8
     [Timer:Dawn 3]        - Countdown timer, name "Dawn", 3 remaining
+    [Clock:Sospecha+1]    - Relative increment from resolved state
+    [Track:Escape+2]      - Relative increment from resolved state
+    [Timer:Amanecer-1]    - Relative decrement from resolved state
 <
+  The deprecated clock shape [E:Alarm 3/6] is still read as a clock, but
+  fresh clocks are written as [Clock:Name 0/N].
 
-4.8 Inline rolling                      *:LonelogRollLine* *lonelog-command-roll*
+4.8 Inline rolling                   *:LonelogRollLine* *lonelog-command-roll*
 >
   :LonelogRollLine
 <
   Roll dice, resolve table lookups, or process generator blocks on the
   current line. The behaviour depends on the line prefix:
-    d:        - Roll dice notation, append result.
-                Before:  d: 2d6+3
-                After:   d: 2d6+3[4, 2] = 10
+    d:        - Roll dice notation, replace the recorded total.
+                Before:  d: Golpear +[flanqueo] 2d6+2[4, 3]=9 -> Impacto
+                After:   d: Golpear +[flanqueo] 2d6+2[3, 6]=11 -> Impacto
+                Only the total (and breakdown, when present) changes;
+                label, context, target and result stay untouched.
                 Multiple notations can be comma-separated:
-                Before:  d: 2d6, 1d8
-                After:   d: 2d6[4, 2] = 6, 1d8[7] = 7
+                Before:  d: 2d6=6, 1d8=7
+                After:   d: 2d6=8, 1d8=3
+                See |lonelog-notation-dice-line| for the full line grammar.
 
     tbl:      - Roll the table's dice and resolve the entry.
                 Before:  tbl: Forest (d6)
@@ -501,7 +516,7 @@ Config key: highlight~
 
   Also works on visual-selected text, using the selection as notation.
 
-4.9 Session headers                          *:LonelogSession* *lonelog-command-session*
+4.9 Session headers                *:LonelogSession* *lonelog-command-session*
 >
   :LonelogSession
 <
@@ -523,8 +538,8 @@ Config key: highlight~
   The cursor is placed at the first Recap bullet for immediate typing.
   If no session header exists in the buffer, Session 1 is inserted.
 
-4.10 Scene navigation                    *:LonelogScenePrev* *:LonelogSceneNext*
-                                          *lonelog-command-scene-nav*
+4.10 Scene navigation                  *:LonelogScenePrev* *:LonelogSceneNext*
+                                                   *lonelog-command-scene-nav*
 >
   :LonelogScenePrev     " Move to the previous scene
   :LonelogSceneNext     " Move to the next scene
@@ -534,12 +549,13 @@ Config key: highlight~
   scene line.
 
   Behaviour:
-    - Cursor before the first scene: |:LonelogScenePrev| notifies, |:LonelogSceneNext| goes to S1
+    - Cursor before the first scene: |:LonelogScenePrev| notifies;
+      |:LonelogSceneNext| goes to S1
     - Cursor inside a scene: jumps to the previous/next scene in ID order
     - At the first/last scene: notifies "Already at first/last scene"
 
-4.11 Narrative blocks                           *:LonelogNarrative*
-                                                  *lonelog-command-narrative*
+4.11 Narrative blocks                                      *:LonelogNarrative*
+                                                   *lonelog-command-narrative*
 >
   :LonelogNarrative     " Insert a narrative excerpt block
 <
@@ -552,12 +568,12 @@ Config key: highlight~
   The cursor is placed on the blank line between delimiters in insert
   mode, ready for typing.
 
-  Narrative blocks follow the Lonelog v1.6.0 spec convention for
-  separating in-fiction prose from mechanical notation. Use them for
-  found documents, memorable dialogue, or atmospheric descriptions.
+  Narrative blocks separate in-fiction prose from mechanical notation.
+  Use them for found documents, memorable dialogue, or atmospheric
+  descriptions.
 
-4.12 Meta notes                                  *:LonelogNote*
-                                                  *lonelog-command-note*
+4.12 Meta notes                                                 *:LonelogNote*
+                                                        *lonelog-command-note*
 >
   :LonelogNote          " Insert a meta note
 <
@@ -575,8 +591,8 @@ Config key: highlight~
   (nota: esta escena se sintió tensa)
 <
 
-4.13 Multi-line tags                             *:LonelogMultiTag*
-                                                  *lonelog-command-mltag*
+4.13 Multi-line tags                                        *:LonelogMultiTag*
+                                                       *lonelog-command-mltag*
 >
   :LonelogMultiTag {type}    " Insert a multi-line tag
 <
@@ -590,8 +606,8 @@ Config key: highlight~
   The cursor is placed in insert mode on the indented content line.
   Supported types: npc, location, pc, thread, ref, foe.
 
-4.14 Campaign header                            *:LonelogCampaign*
-                                                  *lonelog-command-campaign*
+4.14 Campaign header                                        *:LonelogCampaign*
+                                                    *lonelog-command-campaign*
 >
   :LonelogCampaign    " Insert campaign header YAML frontmatter
 <
@@ -629,8 +645,8 @@ Config key: highlight~
    The `last_update` field is automatically updated to today's date
    on each buffer write via an |autocmd|.
 
-4.15 Session summary                   *:LonelogSessionSummary* *:LonelogExportSummary*
-                                         *lonelog-command-summary*
+4.15 Session summary          *:LonelogSessionSummary* *:LonelogExportSummary*
+                                                     *lonelog-command-summary*
 >
    :LonelogSessionSummary
    :LonelogExportSummary
@@ -670,8 +686,8 @@ Config key: highlight~
    or sharing play reports. The floating window supports standard
    copy/insert keybindings (q, y, <CR>, |<leader>lI|).
 
-4.16 Combat block                                  *:LonelogCombat*
-                                                    *lonelog-command-combat*
+4.16 Combat block                                             *:LonelogCombat*
+                                                      *lonelog-command-combat*
 
    :LonelogCombat    " Insert combat encounter block
 
@@ -685,8 +701,8 @@ Config key: highlight~
    [/COMBAT]
 <
 
-4.17 Round markers                                 *:LonelogRound*
-                                                    *lonelog-command-round*
+4.17 Round markers                                             *:LonelogRound*
+                                                       *lonelog-command-round*
 
    :LonelogRound     " Insert round marker with optional roster
 
@@ -727,8 +743,8 @@ Config key: highlight~
     [/COMBAT]
 <
 
-4.18 Dungeon Status Block                    *:LonelogDungeonStatus*
-                                               *lonelog-command-dungeon-status*
+4.18 Dungeon Status Block                              *:LonelogDungeonStatus*
+                                              *lonelog-command-dungeon-status*
 
    :LonelogDungeonStatus " Insert or update the dungeon status block
 
@@ -771,8 +787,8 @@ Config key: highlight~
     R4 <--W-- R3 (armory)
 <
 
-4.19 Room Navigation                              *:LonelogRoomGo*
-                                                     *lonelog-command-room-nav*
+4.19 Room Navigation                                          *:LonelogRoomGo*
+                                                    *lonelog-command-room-nav*
 
    :LonelogRoomGo " Navigate to a connected room
 
@@ -795,8 +811,8 @@ Config key: highlight~
    If the destination room tag is not found in the buffer, a warning is
    shown and the cursor stays in place.
 
-4.20 Room State Editor                             *:LonelogRoomState*
-                                                      *lonelog-command-room-state*
+4.20 Room State Editor                                     *:LonelogRoomState*
+                                                  *lonelog-command-room-state*
 
    :LonelogRoomState " Toggle states on a room tag
 
@@ -827,8 +843,8 @@ Config key: highlight~
    <
    If the current line has no room tag, a notice is shown.
 
-4.21 Combat Status                            *:LonelogCombatStatus*
-                                                  *lonelog-command-combat-status*
+4.21 Combat Status                                      *:LonelogCombatStatus*
+                                               *lonelog-command-combat-status*
 
    :LonelogCombatStatus  " Show an overview of all combat blocks
 
@@ -850,7 +866,7 @@ Config key: highlight~
    Requires the combat add-on to be enabled (see |lonelog-config|).
 
 ==============================================================================
-5. KEYMAPS                                              *lonelog-keymaps*
+5. KEYMAPS                                                   *lonelog-keymaps*
 
 All keymaps are configurable via |lonelog-config|. Set any keymap to |false|
 to disable it entirely, or set it to a different key to rebind:
@@ -980,12 +996,12 @@ Sidebar picker keymaps (native mode)~
   q / <Esc>   Close sidebar
 
 ==============================================================================
-6. LONELOG NOTATION                                     *lonelog-notation*
+6. LONELOG NOTATION                                         *lonelog-notation*
 
 Lonelog is a structured markdown notation for solo RPG session logs
-(v1.4.1 by Roberto Bisceglie, CC BY-SA 4.0).
+(v1.7.0 by Roberto Bisceglie, CC BY-SA 4.0).
 
-6.1 Core symbols                              *lonelog-notation-symbols*
+6.1 Core symbols                                    *lonelog-notation-symbols*
 >
   @           - Action by main character
   @(Name)     - Action by named actor (NPC, ally, etc.)
@@ -1006,31 +1022,75 @@ Lonelog is a structured markdown notation for solo RPG session logs
     <leader>li= / <C-l>=   = =>
 <
 
-6.2 Tag format                                  *lonelog-notation-tags*
+6.2 Tag format                                         *lonelog-notation-tags*
 >
-  [TYPE:Name|tag1|tag2|...]
+  [TYPE:Name|value|value...]
   [#TYPE:Name]        - Reference to existing entity
 <
-  Tag types:
-    Type      Label         Example ~
-    N         NPC           [N:Jonah|friendly|wounded]
-    L         Location      [L:Library|dark|quiet]
-    PC        PC            [PC:Alex|HP 8]
-    E         Event/Clock   [E:Alert 2/6]
-    THREAD    Thread        [Thread:Main Quest|Open]
-    CLOCK     Clock         [Clock:Ritual 1/8]  (alias for E)
-    TRACK     Track         [Track:Escape 3/8]
-    TIMER     Timer         [Timer:Dawn 4]
-    INV       Inventory     [Inv:Antorcha|3]
-    R         Room          [R:1|active|reception]
-    F         Foe           [F:Matón|HP 6|cercano]
+  The name is mandatory; values are not free text, each one means
+  something. A value is identified by what it is, not by its position.
 
-  Pipe-separated metadata can include:
-    Regular tags      - e.g. friendly, wounded
-    Changes           - trait1 → trait2  (uses Unicode RIGHTWARDS ARROW)
-    Additions         - +new_trait
-    Removals          - -old_trait
+  Tag types~
+    Type      Carries ~
+    N         NPC
+    L         Location
+    PC        Player character
+    E         Event, no counter
+    Clock     A counter X/Y
+    Track     A counter X/Y
+    Timer     A counter X
+    Thread    One single state
+    #N        Reference to an element defined before
 
+  An event carrying a counter, [E:Alert 3/6], is the deprecated clock
+  shape: it is read as a clock, and fresh clocks are written [Clock:...].
+  A thread has exactly one state, changed with old>new.
+
+  Add-on tag types (when their add-ons are enabled)~
+    INV       Inventory item
+    R         Room
+    F         Foe / combatant
+    WEALTH    Wealth holder
+
+  Value forms~
+    Written                   Means ~
+    friendly                  Plain value: adds to what is known
+    +captured                 Explicit addition: always adds
+    -injured                  Removes that value
+    friendly>hostile          Replaces that value (also -> and →)
+    status:alert              Category: replaces that category
+    status:+alert             Adds a member inside that category
+    status:-alert             Removes a member inside that category
+    HP 8                      Numeric field, set
+    HP+3 / HP-2               Numeric field, adjusted
+    ×6                        Count, set
+    ×+2 / ×-1                 Count, adjusted
+
+  A category can carry several members: trait:friendly,curious.
+
+  Tags accumulate~
+  A later tag of the same element adds to what is already known:
+>
+  [N:Jonah|friendly|wounded]   -> friendly and wounded
+  [N:Jonah|captured]           -> friendly, wounded, captured
+  [N:Jonah|-injured]           -> wounded is gone
+  [N:Jonah|friendly>hostile]   -> hostile now
+<
+  The one exception is the deprecated single-value Appendix E slot:
+  when an element's plain values come only from tags that carry one
+  plain value and no category, a later plain value replaces the earlier.
+
+  Deprecated shapes~
+  Still read with their current meaning; write the current form instead:
+>
+  [N:Bandits×6]             -> [N:Bandits|×6]
+  [Inv:Torch-1]             -> [Inv:Torch|×-1]
+  [Wealth:Gold+15]          -> [Wealth:Kael|Gold+15]
+  [Wealth:Gold 45]          -> [Wealth:Kael|Gold 45]
+  [Thread:Escape|Closed]    -> [Thread:Escape|Open>Closed]
+  [N:Guard|alert]           -> [N:Guard|status:alert]
+  [R:3|cleared|library]     -> [R:3|status:cleared|library]
+<
   Multi-line tags (span lines, close with ] on its own line):
 >
   [N:Quest Log
@@ -1040,22 +1100,29 @@ Lonelog is a structured markdown notation for solo RPG session logs
 <
   Use <leader>lm{n,l,p,t,r,f} or |:LonelogMultiTag| to insert.
 
-6.3 Progress elements                        *lonelog-notation-progress*
+6.3 Progress elements                              *lonelog-notation-progress*
 >
-  [E:Name current/max]      - Clock, counts up (starts at 0)
-  [Clock:Name current/max]  - Clock alias
-  [Track:Name current/max]  - Track, counts up (starts at 0)
-  [Timer:Name current]      - Timer, counts down (starts at 0)
+  [Clock:Name 0/N]    - Clock, counts up (written by :LonelogInsertClock)
+  [Track:Name 0/N]    - Track, counts up
+  [Timer:Name 0]      - Timer, counts down
+<
+  Relative counters adjust the value the element already has:
+>
+  [Clock:Sospecha+1]
+  [Track:Escape+2]
+  [Timer:Amanecer-1]
 <
   Progress elements track progress toward completion:
     - Clock/Track:  Increments +1 until current >= max
     - Timer:        Decrements -1 until current <= 0
 
-  When a tag reaches completion, the next invocation inserts a fresh
-  tag (new instance). Tags with pipe-separated metadata preserve it
-  when incremented.
+  The progress command reads the current value from the resolved state
+  instead of matching a line. When a tag reaches completion, the next
+  invocation inserts a fresh tag. Pipe-separated metadata is preserved
+  when the last mention is rewritten. The deprecated [E:Name 0/N] clock
+  shape is still read as a clock.
 
-6.4 Scene markers                            *lonelog-notation-scenes*
+6.4 Scene markers                                    *lonelog-notation-scenes*
 >
   ### S1 *context* [L:Location]
 <
@@ -1080,26 +1147,87 @@ Lonelog is a structured markdown notation for solo RPG session logs
   Navigate between scenes with <leader>l[ (prev) and <leader>l] (next)
   or |:LonelogScenePrev| and |:LonelogSceneNext| commands.
 
-6.5 Dice notation                              *lonelog-notation-dice*
->
+6.5 Dice notation                                      *lonelog-notation-dice*
   Notation       Example        Description ~
   NdN            1d20           Basic roll
-  NdN+M          2d6+3          Add modifier
-  NdN-M          1d20-2         Subtract modifier
-   NdN!           4d6!           Exploding (reroll max, up to 100 deep)
-   NdNkhK         2d20kh1        Keep highest (advantage)
-   NdNklK         2d20kl1        Keep lowest (disadvantage)
-   NdN>>T         6d6>>4         Success counting (dice >= target)
-   NdNdf         4df            Fate/Fudge dice (+, 0, -)
-   NdN>=T         1d20>=15       Greater-or-equal sum vs target
-   NdN<=T         1d20<=10       Less-or-equal sum vs target
-   NdN vs T       1d100 vs 50    Versus (semantic alias for >=)
-   NdN>T          2d6>7          Sum vs target
-   NdN,NdN       2d6, 1d8       Multiple rolls on one d: line (comma-separated)
+  NdN+M / NdN-M  2d6+3 / 1d20-2 Add or subtract a modifier
+  NdN!           4d6!           Exploding (reroll max, up to 100 deep)
+  NdN!=T         4d6!=6         Explode when the result is not T
+  NdNkhK         2d20kh1        Keep the K highest
+  NdNklK         2d20kl1        Keep the K lowest
+  NdNdhK         4d6dh1         Drop the K highest
+  NdNdlK         4d6dl1         Drop the K lowest
+  NdNkK / NdNdK  3d10k1 / 4d6d1 Shorthand for khK / dlK
+  NdN>=T         5d6>=5         Pool: counts dice showing T or more
+  NdN<=T         4d6<=3         Pool: counts dice showing T or less
+  NdN>T          2d6>7          Pool: counts dice above T
+  NdN<T          4d6<3          Pool: counts dice below T
+  NdN>>T         6d6>>4         Deprecated pool spelling of >=
+  d%             d%             Percentile, the same as d100
+  dF / dF.1      4dF / 4dF.1    Fudge/Fate dice; dF is dF.2
+  NdN vs T       1d100 vs 50    Sum, compared by the player (not a pool)
+
+  A compare point (>=, <=, >, <) makes the roll a pool: the total is the
+  number of dice meeting the target, not their sum. `5d6>=5` rolling
+  2, 4, 5, 5, 6 gives `= 3`. `NdN vs T` sums the dice and is neutral:
+  it neither counts successes nor decides a verdict.
+
+  dF.1 has four blanks, one + and one -; dF.2 has two of each face.
+
+  The space rule~
+  Write a space before the `=` that records the result when the
+  expression carries a compare point, or ends with `!`, `r`, `u`, `cs`
+  or `cf`:
+>
+  2d6! =13       not  2d6!=13   (explode on any result but 13)
 <
+  A rolled expression is displayed as <expression>[<breakdown>] = <total>:
+>
+  2d6+3[4, 2] = 9
+  5d6 >= 5[2, 4, 5, 5, 6] = 3
+<
+  Constructs outside the supported subset (cs, cf, r, u, s, {...},
+  //descriptions, min{n}, max{n}) return an explicit error.
   Safety limits (configurable): max 100 dice, max 1000 sides.
 
-6.6 Inline tables                            *lonelog-notation-tables*
+6.6 Dice lines (d:)                               *lonelog-notation-dice-line*
+  Canonical shape~
+>
+  d: [Label] <context> <dice>[+mod]=<total> [vs <target>] -> <result>
+<
+  Parts other than `d:` and the result may be omitted.
+  Part        Example               Meaning ~
+  Label       d: Golpear ...        Free text describing the roll
+  Context     +[flanqueo] -[herido] Helps / hinders, descriptive only
+  Breakdown   2d6+2[4, 3]           Individual dice, before the =
+  Total       =9                    Recorded result
+  Target      vs ND 4               Core target, neutral
+  Result      -> Impacto            Your own verdict
+
+  Context is written BEFORE the expression and never changes the total.
+  Die results go right after the expression and before the `=` (optional).
+  Multiple expressions can be comma-separated on one line.
+
+  Examples~
+>
+  d: Golpear +[flanqueo] 2d6+2[4, 3]=9 -> Impacto
+  d: Sigilo d6=5 vs ND 4 -> Exito
+  d: Peligro d6+2=6 vs 4,8 -> Impacto Debil
+  d: Sigilo d6+2=5 >= 4 -> Exito
+<
+
+  Rolling a line~
+  :LonelogRollLine re-rolls the expression and replaces ONLY the total
+  (and refreshes the breakdown when present). The label, context, target
+  and result stay byte for byte what you wrote.
+
+  A verdict is rewritten only when the line derives it: a comparison
+  (`>=`, `≥`, `<`) plus a judgment token (`S` / `F`, `Success` / `Fail`,
+  `Éxito` / `Fallo`) is corrected to match the new total, keeping your
+  language and abbreviation. Free text like `-> Impacto` is never
+  rewritten, and a `vs` target never derives a verdict.
+
+6.7 Inline tables                                    *lonelog-notation-tables*
 >
   tbl: Name (d6)
     1-3: Nothing happens
@@ -1121,7 +1249,7 @@ Lonelog is a structured markdown notation for solo RPG session logs
 <
   Duplicate table names are ignored (first definition wins).
 
-6.7 Generator blocks                              *lonelog-notation-gen*
+6.8 Generator blocks                                    *lonelog-notation-gen*
 >
   gen: Generate NPC
     Apariencia: d3       - Table lookup (if table "apariencia" exists)
@@ -1131,27 +1259,27 @@ Lonelog is a structured markdown notation for solo RPG session logs
     tbl: Equipment (d6)  - Table roll
   Other content           - Non-indented -> stops block
 <
-  Place cursor on the gen: line and press <leader>lr. All indented
+  Place cursor on the gen: line and press <leader>lR. All indented
   sub-lines are processed in place. The gen: header is not modified.
 
-6.8 Session headers                            *lonelog-notation-session*
+6.9 Session headers                                 *lonelog-notation-session*
 >
   ## Session N
 <
 
    Auto-numbered session headers are inserted with |:LonelogSession| or
-   <leader>lH. The header includes today's date, a Recap section for
+   <leader>lsh. The header includes today's date, a Recap section for
    summarizing the previous session, and a Goals section for current
    objectives. The cursor is placed at the Recap bullet for immediate typing.
 
-6.9 Narrative excerpts                          *lonelog-notation-narrative*
+6.10 Narrative excerpts                           *lonelog-notation-narrative*
 >
   \---
   [narrative prose...]
   ---\
 <
   Narrative excerpt blocks wrap in-fiction prose between delimiters.
-  Insert with |:LonelogNarrative| or <leader>lN. The cursor is
+  Insert with |:LonelogNarrative| or <leader>lsn. The cursor is
   placed on the blank line in insert mode, ready for typing.
 
   Use narrative blocks for found documents, memorable dialogue,
@@ -1159,7 +1287,7 @@ Lonelog is a structured markdown notation for solo RPG session logs
   separate from the mechanical notation.
 
 ==============================================================================
-7. ORACLE SYSTEM                                        *lonelog-oracle*
+7. ORACLE SYSTEM                                              *lonelog-oracle*
 
 The plugin provides three oracle tables for game master decisions.
 
@@ -1209,32 +1337,40 @@ Custom oracle tables~
 <
   Custom tables appear in the |:LonelogOracle| picker alongside the
   built-in Fate, Binary, and Mythic oracles. They use the same weighted
-  random selection logic. Names are case-insensitive — |:LonelogOracle weather|
-  works as well as |:LonelogOracle Weather|.
+  random selection logic. Names are case-insensitive:
+  |:LonelogOracle weather| works as well as |:LonelogOracle Weather|.
 
   If a custom table has the same name as a built-in table (e.g. "Fate"),
   the custom version overrides the built-in one.
 
 ==============================================================================
-8. TAG AUTOCOMPLETE                                *lonelog-completion*
+8. TAG AUTOCOMPLETE                                       *lonelog-completion*
 
-The plugin provides automatic tag name completion when editing tags.
+The plugin completes both entity names and known values inside tags.
 
 Auto-trigger~
   As you type after [TYPE: in a markdown buffer, matching entity names are
-  suggested automatically. The cache refreshes only when the buffer changes.
+  suggested. After a pipe (e.g. after "[N:Jonah|"), the values already
+  known for that element are suggested. The cache refreshes only when the
+  buffer changes.
 
 Manual trigger~
   <C-l>c  (insert mode)
   :LonelogCompleteTag
 
-Sorting~
+Names~
   1. Exact match (highest priority)
   2. Prefix match
   3. Alphabetical
+  The completion menu shows the tags already written for that name.
+
+Values~
+  Substring matches over the resolved state of the element: plain
+  values, category names and their members, and numeric field names.
+  The completion menu shows the element name.
 
 ==============================================================================
-9. FLOATING RESULTS                                    *lonelog-float*
+9. FLOATING RESULTS                                            *lonelog-float*
 
 Dice and oracle results are displayed in a floating window.
 
@@ -1248,7 +1384,7 @@ Insert last result~
   <leader>lI   - Insert the most recent result at cursor position
 
 ==============================================================================
-10. ADD-ONS (LONELOG SPEC)                              *lonelog-addons*
+10. ADD-ONS (LONELOG SPEC)                                    *lonelog-addons*
 
 The Lonelog standard defines three optional add-ons. lonelog.nvim implements
 the Combat and Dungeon add-ons as loadable modules — disabled by default,
@@ -1256,7 +1392,7 @@ enabled via the |addons| config key (see |lonelog-config|). The tags and
 notation for all three add-ons are always parseable regardless of which
 add-ons are enabled:
 
-10.1 Combat add-on                            *lonelog-addon-combat*
+10.1 Combat add-on                                      *lonelog-addon-combat*
 >
   [COMBAT]
   R1
@@ -1274,7 +1410,7 @@ add-ons are enabled:
 
   Use [Track:] for boss resources, [Clock:] for waves/alert.
 
-10.2 Dungeon add-on                          *lonelog-addon-dungeon*
+10.2 Dungeon add-on                                    *lonelog-addon-dungeon*
 >
   S5 *Pasillo norte*
   @ Abro la puerta
@@ -1289,7 +1425,7 @@ add-ons are enabled:
   exits N:R2, E:R3          - Room connections
   [Clock:Antorcha X]        - Light source tracking
 
-10.3 Resources add-on                      *lonelog-addon-resources*
+10.3 Resources add-on                                *lonelog-addon-resources*
 >
   [Inv:Objeto|cantidad|propiedades]
   [Wealth:Oro 45|Plata 12]
@@ -1301,26 +1437,28 @@ add-ons are enabled:
   --- RESOURCES ---   - Resource status block
 
 ==============================================================================
-11. TIPS AND WORKFLOWS                                 *lonelog-tips*
+11. TIPS AND WORKFLOWS                                          *lonelog-tips*
 
 Session workflow~
-  Start a session with a scene marker (<leader>lm):
-    ### S1 [context]
+  Start a session with a scene marker (<leader>lsm):
+    ### S1 *context*
   Use notation sequences (<leader>liA / <leader>liQ):
     @ [action]
     d: [roll] -> [outcome]
     => [consequence]
   Tag persistent elements:
-    [N:Guardia|alerta|armado]
+    [N:Guardia|status:alerta,armado]
     [Thread:Salvar el pueblo|Open]
-  Track clocks and timers with <leader>ltc / <leader>lti.
-  End scenes, roll oracles with <leader>lO when uncertain.
+  Track clocks, tracks and timers with <leader>lpc / <leader>lpt /
+  <leader>lpi. Roll oracles with <leader>lO when uncertain.
   Browse tags and scenes with <leader>lT / <leader>lS.
 
 Clocks vs Tracks~
-  Use [E:] (Event/Clock) for countdowns until a narrative event triggers
-  (guards arrive, ritual completes, etc.). Use [Track:] for linear progress
-  toward a goal (journey distance, research progress, resources gathered).
+  Use [Clock:] for a counter that fills up until a narrative event
+  triggers (guards arrive, ritual completes, etc.). Use [Track:] for
+  linear progress toward a goal (journey distance, research progress,
+  resources gathered). [E:] names an event without a counter; [E:Name 0/N]
+  is a deprecated clock shape that is still read as a clock.
 
 Usage dice~
   Track abstract resources with supply dice:
@@ -1328,7 +1466,7 @@ Usage dice~
   When used: roll d8. 1-2 reduces the die step (d8->d6->d4->exhausted).
 
 ==============================================================================
-12. PUBLIC API                                           *lonelog-api*
+12. PUBLIC API                                                   *lonelog-api*
 >
   local ln = require("lonelog")
 
@@ -1348,11 +1486,37 @@ Usage dice~
   -- List oracle tables
   ln.oracle.list_tables()     -- -> string[]
 
-  -- Parser
-  local tags   = ln.parsers.parse_tags()
-  local scenes = ln.parsers.parse_scenes()
-  local summary_tags   = ln.parsers.tags_summary(tags)
-  local summary_scenes = ln.parsers.scenes_summary(scenes)
+  -- Parsers (ui.parsers exposes module namespaces, not parse functions)
+  local tags_mod   = ln.parsers.tags
+  local scenes_mod = ln.parsers.scenes
+  local tags   = tags_mod.parse_tags(bufnr)
+  local scenes = scenes_mod.parse_scenes(bufnr)
+  local summary_tags   = tags_mod.tags_summary(tags)
+  local summary_scenes = scenes_mod.scenes_summary(scenes)
+
+  -- Tag values and resolved state (pure functions)
+  local tv = require("lonelog.parsers.tag_value")
+  tv.parse_value("status:+alert", { type = "N" })
+  tv.parse_values("friendly|status:alert", { type = "N" })
+  tv.split_deprecated_name("Bandits×6", "N")
+
+  local ts = require("lonelog.parsers.tag_state")
+  local states = ts.resolve(tags)   -- one state per type + name
+  ts.apply_value(state, value)      -- apply one value to one state
+
+  -- Dice-line verdict
+  local verdict = require("lonelog.parsers.verdict")
+  local components = require("lonelog.parsers.roll").parse(line)
+  verdict.recognize("Éxito")          -- synonym entry or nil
+  verdict.derives(components.comparison)
+  verdict.evaluate({ op = ">=", value = 4 }, 5)
+  verdict.rewrite("Éxito", false)     -- -> "Fallo"
+  verdict.rewrite_result(components, total)
+
+  -- Fresh progress tag written by :LonelogInsertClock / :LonelogInsertTrack
+  -- / :LonelogInsertTimer (LonelogInsertClock passes "E"):
+  local tag = require("lonelog.commands.progress")
+    .insert_fresh_tag("E", "Alarm", 5)  -- -> "[Clock:Alarm 0/5]"
 
   -- Inline tables
   local tables = require("lonelog.parsers.tables").parse_tables(lines)
@@ -1370,7 +1534,8 @@ Usage dice~
      .build_session_summary(session, all_lines, all_tags, all_scenes,
                             nil, cached_rolls)
    -- -> { session, lines_count, words_count, notation, dice, progress,
-   --      tags, scenes, tag_counts, scene_counts, roll_stats }
+   --      tags, scenes, tag_counts, scene_counts, meta_notes, dialogues,
+   --      narrative_blocks, roll_stats }
 
    local display_lines = require("lonelog.commands.summary")
      .format_summary(summary_data)
@@ -1388,8 +1553,10 @@ Usage dice~
    -- Parsed elements cache
    local cache = require("lonelog.cache")
    local data = cache.get(bufnr)
-   -- -> { npcs, locations, pcs, threads, foes, inventory, wealth, rooms,
-   --      progress, scenes, sessions, rolls }
+   -- -> { tags, states, npcs, locations, pcs, threads, foes, inventory,
+   --      wealth, rooms, progress, scenes, sessions, rolls, combat }
+   -- Each entity entry carries { name, tags, lines, first_seen, last_seen,
+   -- mention_count, state }; data.states is indexed by type .. "\0" .. name.
    cache.refresh(bufnr)     -- force full re-parse
    cache.invalidate(bufnr)  -- clear cached entry
 
@@ -1407,16 +1574,26 @@ Usage dice~
   Dice result structure~
 >
   {
-    original  = "2d6+3",
-    count     = 2,
-    sides     = 6,
-    rolls     = {4, 3},
-    all_rolls = {4, 3},
-    modifier  = 3,
-    target    = 0,
-    exploding = false,
-    total     = 10,
-    display   = "2d6+3[4, 3] = 10",
+    original         = "2d6+3",
+    count            = 2,
+    sides            = 6,
+    rolls            = {4, 3},
+    all_rolls        = {4, 3},
+    kept             = {4, 3},
+    dropped          = {},
+    modifier         = 3,
+    target           = 0,
+    target_mode      = nil,       -- "successes" for pools, "sum" for vs
+    exploding        = false,
+    explode_operator = nil,
+    explode_target   = 0,
+    operator         = nil,
+    is_fate          = false,
+    is_percentile    = false,
+    fate_faces       = nil,
+    recorded_total   = nil,
+    total            = 10,
+    display          = "2d6+3[4, 3] = 10",
   }
 <
   Oracle result structure~
@@ -1444,7 +1621,7 @@ Usage dice~
 <
 
 ==============================================================================
-13. SYNTAX HIGHLIGHTING                             *lonelog-syntax*
+13. SYNTAX HIGHLIGHTING                                       *lonelog-syntax*
 
   Lonelog notation is automatically highlighted in markdown buffers when
   this plugin is active. 29 highlight groups provide dedicated colors for
@@ -1499,7 +1676,7 @@ Usage dice~
   sourced automatically when a markdown buffer loads.
 
 ==============================================================================
-14. REQUIREMENTS                                    *lonelog-requirements*
+14. REQUIREMENTS                                        *lonelog-requirements*
 
   - Neovim 0.8+ (vim.ui.input, vim.ui.select, nvim_open_win)
   - (Optional) telescope.nvim for enhanced picker
