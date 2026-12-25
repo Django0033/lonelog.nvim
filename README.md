@@ -332,6 +332,42 @@ See `:help lonelog-commands` for the full list (30+ commands).
 
 Covers all keymaps, notation format, oracle probabilities, tag autocomplete, syntax highlighting, add-on configuration, and session workflow tips.
 
+## Development
+
+The test suite is the project's check command. Each test file is a standalone
+Lua script that exits non-zero when it fails, so the whole suite is one command.
+It needs a Lua interpreter on PATH that understands Lua 5.2 syntax: the runner
+picks the first one that can parse a `goto` chunk, so plain Lua 5.1 is rejected
+even when it is installed.
+
+```bash
+bash scripts/test.sh              # every suite matching tests/test_*.lua
+bash scripts/test.sh tests/test_dice.lua   # one or more suites
+```
+
+Relative suite paths are resolved against the project root. The command takes
+no options; a suite is a file path. It exits `0` when every selected suite
+passed, `1` when a suite failed or a suite file was missing, `2` for an
+option-like argument, and `127` when no usable Lua interpreter was found. The
+interpreter is checked first, so a host without one reports `127` whatever else
+is passed. When the `timeout` command is available, each suite gets 300 seconds
+and a suite that exceeds it is reported as a failure; without it the suites run
+without a time limit and the runner says so on stderr.
+
+No linter or formatter is configured for this repository: StyLua cannot parse
+the modules that use the Lua 5.2 `goto continue` idiom. Formatting is enforced
+by review, not by a tool.
+
+Feature work follows the ODD feature document convention: one document per
+feature under `odd/tasks/<feature-name>.md`, holding the objective, the scope,
+numbered specs, a task checklist with the commit of each task, and a log whose
+`L1` is the original request. Longer material — designs, specs, verification
+reports — lives in `openspec/`, with the active change under
+`openspec/changes/<change>/` and the archived ones under
+`openspec/changes/archive/`. Both directories are local to your checkout.
+
+Pushes and pull requests are done by hand; the plugin ships no CI.
+
 ## Requirements
 
 - Neovim **0.8+** — requires `vim.ui.input`, `vim.ui.select`, `nvim_open_win`

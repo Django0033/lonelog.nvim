@@ -63,4 +63,8 @@ AGENTS.md
 # SDD agent metadata
 .atl/
 
+# ODD feature documents, at the repository root only (local artifacts; the
+# Engram mirror under odd/<feature>/tasks is the recovery copy)
+/odd/
+
 openspec/
