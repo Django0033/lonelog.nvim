@@ -28,7 +28,7 @@ local UNICODE_OPERATORS = {
 }
 
 -- The dice token: an optional count, the letter d and the kind of die.
-local DICE_PATTERN = "%d*%s*[dD][%dF%%][%w%.]*"
+local DICE_PATTERN = "%d*%s*[dD][%dFf%%][%w%.]*"
 
 -- Modifiers that may follow the dice token inside the same notation.
 local SUFFIX_PATTERNS = {

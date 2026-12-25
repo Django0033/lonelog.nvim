@@ -379,6 +379,15 @@ expect(
 )
 
 expect(
+	"canonical: a lowercase fate expression",
+	"d: 4df[-1, 0, 1, 0] = 0",
+	{
+		notation = "4df",
+		total = 0,
+	}
+)
+
+expect(
 	"canonical: a question before the marker",
 	"? ¿Me nota el guardia? (Poco probable) d: d100=83 vs 25 (CF 5) -> No",
 	{

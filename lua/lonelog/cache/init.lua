@@ -40,21 +40,6 @@ local function normalize_progress_type(raw_type)
   return raw_type
 end
 
--- Read the deprecated bracketed shape, "d: 4df[-1, 0, 1, 0] = 0".
--- It may carry a notation the roll parser does not know, the lowercase fate
--- dice, so it keeps a reader of its own.
-local function parse_deprecated_dice_line(line)
-	local notation, rolls_str, total_str = line:match("^d:%s*([^%[]+)%[([^%]]*)%]%s*=%s*(%d+)")
-	if not notation then
-		return nil
-	end
-	local rolls = {}
-	for value in rolls_str:gmatch("(%d+)") do
-		table.insert(rolls, tonumber(value))
-	end
-	return { notation = vim.trim(notation), rolls = rolls, total = tonumber(total_str) }
-end
-
 -- Parse a d: buffer line into the components the roll statistics need.
 -- Both the canonical v1.7 line ("d: Sigilo d6=5 vs ND 4 -> Exito") and the
 -- deprecated bracketed line ("d: 2d6+3[4, 2] = 10") are read with the shared
@@ -65,7 +50,7 @@ local function parse_dice_line(line)
 	if roll and roll.notation and roll.total then
 		return { notation = roll.notation, rolls = roll.rolls or {}, total = roll.total }
 	end
-	return parse_deprecated_dice_line(line)
+	return nil
 end
 
 -- Aggregate roll data from history and buffer d: lines into the rolls output structure.
