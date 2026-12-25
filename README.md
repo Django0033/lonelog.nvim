@@ -335,16 +335,17 @@ Covers all keymaps, notation format, oracle probabilities, tag autocomplete, syn
 ## Development
 
 The test suite is the project's check command. Each test file is a standalone
-Lua script that exits non-zero when it fails, so the whole suite is one command:
+Lua script that exits non-zero when it fails, so the whole suite is one command.
+It needs the `lua` interpreter on PATH:
 
 ```bash
 bash scripts/test.sh              # every suite
 bash scripts/test.sh tests/test_dice.lua   # a single suite
 ```
 
-There is no linter or formatter configured for this repository: StyLua cannot
-parse several modules that use the Lua 5.2 `goto continue` idiom, and Selene is
-not installed. Formatting is therefore enforced by review, not by a tool.
+No linter or formatter is configured for this repository: StyLua cannot parse
+the modules that use the Lua 5.2 `goto continue` idiom. Formatting is enforced
+by review, not by a tool.
 
 Feature work follows the ODD feature document convention: one document per
 feature under `odd/tasks/<feature-name>.md`, holding the objective, the scope,
@@ -352,7 +353,7 @@ numbered specs, a task checklist with the commit of each task, and a log whose
 `L1` is the original request. Longer material — designs, specs, verification
 reports — lives in `openspec/`, with the active change under
 `openspec/changes/<change>/` and the archived ones under
-`openspec/changes/archive/`.
+`openspec/changes/archive/`. Both directories are local to your checkout.
 
 Pushes and pull requests are done by hand; the plugin ships no CI.
 

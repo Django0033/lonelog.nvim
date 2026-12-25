@@ -6,22 +6,45 @@
 # them all, reports every failing suite, and exits non-zero if any failed.
 #
 # Usage:
-#   bash scripts/test.sh          # run everything
-#   bash scripts/test.sh tests/test_dice.lua   # run one suite (extra args are passed through)
+#   bash scripts/test.sh                        # every suite in tests/
+#   bash scripts/test.sh tests/test_dice.lua    # one or more specific suites
+#
+# Requires the `lua` interpreter on PATH.
 
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || { echo "test suite: cannot enter the project root" >&2; exit 1; }
+
+if ! command -v lua >/dev/null 2>&1; then
+  echo "test suite: the 'lua' interpreter is not installed" >&2
+  exit 127
+fi
 
 if [ "$#" -gt 0 ]; then
   suites=("$@")
 else
+  shopt -s nullglob
   suites=(tests/test_*.lua)
 fi
 
+if [ "${#suites[@]}" -eq 0 ]; then
+  echo "test suite: no test suites found in tests/" >&2
+  exit 1
+fi
+
+# A suite is a file path: an option-like argument could succeed without one.
+for suite in "${suites[@]}"; do
+  case "$suite" in
+    -*) echo "test suite: '$suite' looks like an option, suites are file paths" >&2; exit 2 ;;
+  esac
+done
+
+runner=(lua)
+command -v timeout >/dev/null 2>&1 && runner=(timeout 300 lua)
+
 failed=()
 for suite in "${suites[@]}"; do
-  if ! lua "$suite"; then
+  if ! "${runner[@]}" "$suite"; then
     failed+=("$suite")
   fi
 done
