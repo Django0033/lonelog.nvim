@@ -65,6 +65,6 @@ AGENTS.md
 
 # ODD feature documents (local artifacts; the Engram mirror under
 # odd/<feature>/tasks is the recovery copy)
-odd/
+/odd/
 
 openspec/

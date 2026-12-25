@@ -6,17 +6,26 @@
 # them all, reports every failing suite, and exits non-zero if any failed.
 #
 # Usage:
-#   bash scripts/test.sh                        # every suite in tests/
+#   bash scripts/test.sh                        # every suite matching tests/test_*.lua
 #   bash scripts/test.sh tests/test_dice.lua    # one or more specific suites
 #
-# Requires the `lua` interpreter on PATH.
+# Requires a Lua interpreter on PATH (lua, luajit or lua5.x). The command
+# takes no options, and a relative suite path is resolved against the project
+# root rather than the caller's working directory.
 
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || { echo "test suite: cannot enter the project root" >&2; exit 1; }
 
-if ! command -v lua >/dev/null 2>&1; then
-  echo "test suite: the 'lua' interpreter is not installed" >&2
+lua_bin=""
+for candidate in lua luajit lua5.1 lua5.4; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    lua_bin="$candidate"
+    break
+  fi
+done
+if [ -z "$lua_bin" ]; then
+  echo "test suite: no Lua interpreter found (tried lua, luajit, lua5.1, lua5.4)" >&2
   exit 127
 fi
 
@@ -35,16 +44,31 @@ fi
 # A suite is a file path: an option-like argument could succeed without one.
 for suite in "${suites[@]}"; do
   case "$suite" in
-    -*) echo "test suite: '$suite' looks like an option, suites are file paths" >&2; exit 2 ;;
+    -*) echo "test suite: this command takes no options, suites are file paths" >&2; exit 2 ;;
   esac
+  if [ ! -f "$suite" ]; then
+    echo "test suite: no such suite file: $suite" >&2
+    exit 1
+  fi
 done
 
-runner=(lua)
-command -v timeout >/dev/null 2>&1 && runner=(timeout 300 lua)
+runner=("$lua_bin")
+if command -v timeout >/dev/null 2>&1; then
+  # 300s per suite: long enough for a slow suite, short enough that a hung
+  # one cannot hold the check command forever.
+  runner=(timeout 300 "$lua_bin")
+else
+  echo "test suite: no 'timeout' command available, suites have no time limit" >&2
+fi
 
 failed=()
 for suite in "${suites[@]}"; do
-  if ! "${runner[@]}" "$suite"; then
+  "${runner[@]}" "$suite"
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    if [ "$status" -eq 124 ]; then
+      echo "test suite: $suite timed out after 300s" >&2
+    fi
     failed+=("$suite")
   fi
 done
