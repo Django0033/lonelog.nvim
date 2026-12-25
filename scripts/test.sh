@@ -9,23 +9,26 @@
 #   bash scripts/test.sh                        # every suite matching tests/test_*.lua
 #   bash scripts/test.sh tests/test_dice.lua    # one or more specific suites
 #
-# Requires a Lua interpreter on PATH (lua, luajit or lua5.x). The command
-# takes no options, and a relative suite path is resolved against the project
+# Needs a Lua interpreter on PATH that understands Lua 5.2 syntax: plain
+# Lua 5.1 cannot parse the goto idiom some modules use. The command takes
+# no options, and a relative suite path is resolved against the project
 # root rather than the caller's working directory.
 
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || { echo "test suite: cannot enter the project root" >&2; exit 1; }
 
+# Pick the first interpreter that can parse Lua 5.2 syntax, not merely the
+# first one named lua: a Lua 5.1 build cannot load this repository.
 lua_bin=""
-for candidate in lua luajit lua5.1 lua5.4; do
-  if command -v "$candidate" >/dev/null 2>&1; then
+for candidate in lua luajit lua5.4 lua5.3 lua5.2; do
+  if command -v "$candidate" >/dev/null 2>&1 && printf 'goto c\n::c::\n' | "$candidate" - >/dev/null 2>&1; then
     lua_bin="$candidate"
     break
   fi
 done
 if [ -z "$lua_bin" ]; then
-  echo "test suite: no Lua interpreter found (tried lua, luajit, lua5.1, lua5.4)" >&2
+  echo "test suite: no Lua interpreter with Lua 5.2 syntax found (tried lua, luajit, lua5.4, lua5.3, lua5.2)" >&2
   exit 127
 fi
 
@@ -44,12 +47,8 @@ fi
 # A suite is a file path: an option-like argument could succeed without one.
 for suite in "${suites[@]}"; do
   case "$suite" in
-    -*) echo "test suite: this command takes no options, suites are file paths" >&2; exit 2 ;;
+    -*) echo "test suite: '$suite' looks like an option, this command takes no options" >&2; exit 2 ;;
   esac
-  if [ ! -f "$suite" ]; then
-    echo "test suite: no such suite file: $suite" >&2
-    exit 1
-  fi
 done
 
 runner=("$lua_bin")
@@ -58,17 +57,23 @@ if command -v timeout >/dev/null 2>&1; then
   # one cannot hold the check command forever.
   runner=(timeout 300 "$lua_bin")
 else
-  echo "test suite: no 'timeout' command available, suites have no time limit" >&2
+  echo "note: no 'timeout' command available, suites run without a time limit" >&2
 fi
 
 failed=()
 for suite in "${suites[@]}"; do
+  if [ ! -f "$suite" ]; then
+    echo "test suite: no such suite file: $suite" >&2
+    failed+=("$suite")
+    continue
+  fi
   "${runner[@]}" "$suite"
   status=$?
   if [ "$status" -ne 0 ]; then
-    if [ "$status" -eq 124 ]; then
-      echo "test suite: $suite timed out after 300s" >&2
-    fi
+    case "$status" in
+      124) echo "test suite: $suite exceeded the 300s limit or exited 124" >&2 ;;
+      125 | 126 | 127) echo "test suite: $suite could not be executed (status $status)" >&2 ;;
+    esac
     failed+=("$suite")
   fi
 done

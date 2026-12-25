@@ -336,7 +336,8 @@ Covers all keymaps, notation format, oracle probabilities, tag autocomplete, syn
 
 The test suite is the project's check command. Each test file is a standalone
 Lua script that exits non-zero when it fails, so the whole suite is one command.
-It needs a Lua interpreter on PATH (`lua`, `luajit` or `lua5.x`):
+It needs a Lua interpreter on PATH that understands Lua 5.2 syntax (`lua` 5.2+,
+`luajit` 2.1+): plain Lua 5.1 cannot parse the `goto` idiom some modules use.
 
 ```bash
 bash scripts/test.sh              # every suite matching tests/test_*.lua
@@ -346,8 +347,9 @@ bash scripts/test.sh tests/test_dice.lua   # one or more suites
 Relative suite paths are resolved against the project root. The command takes
 no options. It exits `0` when every selected suite passed, `1` when a suite
 failed or a suite file was missing, `2` for an option-like argument, and `127`
-when no Lua interpreter was found. Each suite gets 300 seconds; a suite that
-exceeds it is reported as a failure.
+when no usable Lua interpreter was found. When the `timeout` command is
+available, each suite gets 300 seconds and a suite that exceeds it is reported
+as a failure; without it the suites run without a time limit.
 
 No linter or formatter is configured for this repository: StyLua cannot parse
 the modules that use the Lua 5.2 `goto continue` idiom. Formatting is enforced
