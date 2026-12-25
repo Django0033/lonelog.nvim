@@ -33,10 +33,19 @@ local function new_state(type_, name)
 		mention_count = 0,
 		lines = {},
 		-- True while the plain values known about the element come only from
-		-- tags that carried exactly one plain value and no category: the
-		-- deprecated single-value slot of Appendix E section E.3.
+		-- the deprecated single-value shape of Appendix E section E.3: a plain
+		-- value where the tag now expects a category. It is the scope of the
+		-- slot: a plain value written in that shape replaces the value known,
+		-- any other plain value accumulates.
 		single_value_slot = true,
 	}
+end
+
+-- The value model reports the deprecated single-value shape: the value is a
+-- plain value where the tag expected a category, so it carries the flag and
+-- the name of the shape it was read from.
+local function is_deprecated_shape(value)
+	return value.deprecated == true and type(value.deprecated_shape) == "string"
 end
 
 -- Add a value to a list, unless it is already there.
@@ -195,17 +204,21 @@ function M.apply_value(state, value)
 
 	if kind == "plain" then
 		-- The deprecated single-value slot: a plain value replaces the only
-		-- value known when every value so far came from a tag that carried
-		-- exactly one plain value and no category.
-		if state.single_value_slot and #state.values == 1 then
+		-- value known when the value in hand is the deprecated shape and the
+		-- plain values known so far come only from that shape.
+		local deprecated = is_deprecated_shape(value)
+		if deprecated and state.single_value_slot and #state.values == 1 then
 			state.values[1] = value.value
+			state.single_value_slot = true
 		else
 			add_unique(state.values, value.value)
+			state.single_value_slot = state.single_value_slot and deprecated
 		end
 	elseif kind == "plain_add" then
 		-- An explicit addition always accumulates, in the slot case as much as
-		-- in the accumulation case.
+		-- in the accumulation case, so it ends the slot.
 		add_unique(state.values, value.value)
+		state.single_value_slot = false
 	elseif kind == "removal" then
 		if not remove_from(state.values, value.value) then
 			for _, members in pairs(state.categories) do
@@ -221,20 +234,25 @@ function M.apply_value(state, value)
 			end
 		end
 		if not replaced then add_unique(state.values, value.new) end
+		-- The value that comes in is not from the deprecated shape.
+		state.single_value_slot = false
 	elseif kind == "category" then
 		apply_category(state, value)
+		state.single_value_slot = false
 	elseif kind == "category_add" then
 		local category = state.categories[value.category] or {}
 		for _, member in ipairs(value.members or {}) do
 			add_unique(category, member)
 		end
 		state.categories[value.category] = category
+		state.single_value_slot = false
 	elseif kind == "category_remove" then
 		local category = state.categories[value.category] or {}
 		for _, member in ipairs(value.members or {}) do
 			remove_from(category, member)
 		end
 		state.categories[value.category] = category
+		state.single_value_slot = false
 	elseif kind == "numeric_set" then
 		if value.field then
 			state.numerics[value.field] = value.amount
@@ -257,20 +275,6 @@ function M.apply_value(state, value)
 	end
 
 	return state
-end
-
--- The single-value slot ends as soon as the element carries an explicit
--- category, or a tag carries more than one plain value.
-local function settle_slot(state, values)
-	local plain_count, has_category = 0, false
-	for _, value in ipairs(values) do
-		if value.kind == "plain" then
-			plain_count = plain_count + 1
-		elseif value.kind == "category" or value.kind == "category_add" or value.kind == "category_remove" then
-			has_category = true
-		end
-	end
-	if plain_count > 1 or has_category then state.single_value_slot = false end
 end
 
 ---Resolve the state of every element mentioned by the tags.
@@ -301,8 +305,6 @@ function M.resolve(tags)
 			if state.last_seen == nil or line > state.last_seen then state.last_seen = line end
 			state.mention_count = state.mention_count + 1
 			table.insert(state.lines, line)
-
-			settle_slot(state, prepared.values)
 
 			apply_counter(state, prepared.counter)
 			if prepared.embedded then M.apply_value(state, prepared.embedded) end

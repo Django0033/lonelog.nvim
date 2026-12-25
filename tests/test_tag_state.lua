@@ -126,6 +126,8 @@ local VALUE_CASES = {
 	{ "the accumulation case still adds", { { "N", "Jonah", "friendly|injured" }, { "N", "Jonah", "captured" } }, { "friendly", "injured", "captured" }, "N", "Jonah" },
 	{ "an explicit addition adds even in the slot case", { { "N", "Guard", "alert" }, { "N", "Guard", "+unconscious" } }, { "alert", "unconscious" }, "N", "Guard" },
 	{ "an explicit category ends the slot", { { "N", "Jonah", "friendly" }, { "N", "Jonah", "status:alert" }, { "N", "Jonah", "captured" } }, { "friendly", "captured" }, "N", "Jonah" },
+	{ "a single plain value of another type accumulates", { { "L", "Faro", "ruinado" }, { "L", "Faro", "tormenta" } }, { "ruinado", "tormenta" }, "L", "Faro" },
+	{ "a single plain value of a player character accumulates", { { "PC", "Alex", "alert" }, { "PC", "Alex", "wary" } }, { "alert", "wary" }, "PC", "Alex" },
 	{ "an unknown value resolves", { { "N", "Jonah", "!odd" } }, { "!odd" }, "N", "Jonah" },
 }
 
