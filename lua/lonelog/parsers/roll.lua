@@ -170,6 +170,37 @@ local function read_suffix(text, last)
 	return last
 end
 
+--- Find the last occurrence of a text in another text.
+local function find_last(haystack, needle, init)
+	local position = init
+	local found = nil
+	while true do
+		local first, last = haystack:find(needle, position, true)
+		if not first then
+			break
+		end
+		found = first
+		position = last + 1
+	end
+	return found
+end
+
+--- Build the span of a piece of text inside the original line.
+--- @param text string Text that holds the piece
+--- @param first number Position of the piece in the text
+--- @param finish number Position of the end of the piece
+--- @param base number Offset of the text in the original line
+--- @return table span
+local function build_span(text, first, finish, base)
+	local piece = text:sub(first, finish)
+	local leading = #(piece:match("^%s*") or "")
+	local trailing = #(piece:match("%s*$") or "")
+	return {
+		start = base + first + leading,
+		finish = base + finish - trailing,
+	}
+end
+
 --- Normalise a comparison operator.
 --- @param operator string
 --- @return string canonical, boolean deprecated
@@ -346,8 +377,9 @@ end
 --- Read the total written after the equal sign.
 --- @param text string
 --- @param out table Component table being filled
-local function read_total(text, out)
-	local number, rest = text:match("^%s*(%d+)%s*(.*)$")
+--- @param base number Offset of the text in the original line
+local function read_total(text, out, base)
+	local _, digits, number, rest = text:match("^()%s*()(%d+)%s*(.*)$")
 	if not number then
 		return
 	end
@@ -361,6 +393,7 @@ local function read_total(text, out)
 		if values then
 			table.insert(values, 1, tonumber(number))
 			out.rolls = values
+			out.total_span = { start = base + digits, finish = base + digits + #number - 1 }
 			local hint = trim(note):lower()
 			if hint:find("keep highest", 1, true) then
 				local best = values[1]
@@ -390,14 +423,16 @@ local function read_total(text, out)
 	end
 
 	out.total = tonumber(number)
+	out.total_span = { start = base + digits, finish = base + digits + #number - 1 }
 	read_after_total(rest, out)
 end
 
 --- Read a single dice expression: label, context, notation and rolls.
 --- @param text string
 --- @param out table Component table being filled
+--- @param base number Offset of the text in the original line
 --- @return string|nil rest Text that follows the expression
-local function read_expression(text, out)
+local function read_expression(text, out, base)
 	local first, last = find_dice_token(text)
 	if not first then
 		return nil
@@ -405,6 +440,7 @@ local function read_expression(text, out)
 
 	local notation_end = read_suffix(text, last)
 	out.notation = trim(text:sub(first, notation_end))
+	out.expr_span = build_span(text, first, notation_end, base)
 
 	local before = text:sub(1, first - 1)
 	local after = text:sub(notation_end + 1)
@@ -423,6 +459,9 @@ local function read_expression(text, out)
 			-- deprecated shape.
 			add_context(group.content, out.context, "")
 			out.legacy = true
+			-- The context sits between the expression and the total: the
+			-- rewrite must leave it where it is.
+			out.context_span = { start = base + notation_end + group.last, finish = base + notation_end + group.last }
 		end
 	end
 
@@ -432,30 +471,39 @@ end
 --- Read a line that carries several dice expressions.
 --- @param text string
 --- @param out table Component table being filled
+--- @param base number Offset of the text in the original line
 --- @return boolean parsed
-local function read_multi_expression(text, out)
+local function read_multi_expression(text, out, base)
 	local parts = split_top_level(text, ",")
 	if #parts < 2 then
 		return false
 	end
 
 	local notations = {}
+	local spans = {}
 	local label
+	local offset = 0
 	for index, part in ipairs(parts) do
 		local first, last = find_dice_token(part)
 		if not first then
 			return false
 		end
 		local notation_end = read_suffix(part, last)
-		table.insert(notations, trim(part:sub(first, notation_end)))
+		local notation = trim(part:sub(first, notation_end))
+		table.insert(notations, notation)
+		local span = build_span(part, first, notation_end, base + offset)
+		span.notation = notation
+		table.insert(spans, span)
 		if index == 1 then
 			label = clean_label(strip_context(part:sub(1, first - 1), out.context))
 		else
 			strip_context(part:sub(1, first - 1), out.context)
 		end
+		offset = offset + #part + 1
 	end
 
 	out.notations = notations
+	out.expr_spans = spans
 	if label then
 		out.label = label
 	end
@@ -466,8 +514,9 @@ end
 --- Parse the body of a dice line, that is the text after the "d:" marker.
 --- @param body string
 --- @param out table Component table being filled
+--- @param base number Offset of the body in the original line
 --- @return string|nil rest Text that may hold a verdict without an arrow
-local function read_body(body, out)
+local function read_body(body, out, base)
 	local equals = last_plain_equals(body)
 	local left, after_equals
 
@@ -479,14 +528,14 @@ local function read_body(body, out)
 	end
 
 	if after_equals then
-		read_total(after_equals, out)
+		read_total(after_equals, out, base + equals)
 	end
 
-	if read_multi_expression(left, out) then
+	if read_multi_expression(left, out, base) then
 		return nil
 	end
 
-	local rest = read_expression(left, out)
+	local rest = read_expression(left, out, base)
 	if rest then
 		read_after_total(rest, out)
 		return nil
@@ -543,6 +592,7 @@ function M.parse(line)
 
 	local raw = line
 	local text = trim(line)
+	local base = #(raw:match("^%s*") or "")
 
 	if text == "" then
 		return nil, "empty dice line"
@@ -589,16 +639,19 @@ function M.parse(line)
 	-- Split the head at the marker.
 	local prefix, body
 	local marker_first = find_marker(head)
+	local body_base
 
 	if marker_first then
 		prefix = trim(head:sub(1, marker_first - 1))
-		body = trim(head:sub(marker_first + 2))
+		body = head:sub(marker_first + 2)
+		body_base = base + marker_first + 1
 	else
 		prefix = ""
-		body = trim(head)
+		body = head
+		body_base = base
 	end
 
-	local remainder = read_body(body, out)
+	local remainder = read_body(body, out, body_base)
 
 	if result_text == nil and remainder and remainder ~= "" then
 		-- The deprecated shape that writes the verdict without an arrow.
@@ -608,6 +661,10 @@ function M.parse(line)
 
 	if result_text and result_text ~= "" then
 		out.result = result_text
+		local position = find_last(raw, result_text, 1)
+		if position then
+			out.result_span = { start = position, finish = position + #result_text - 1 }
+		end
 	end
 
 	-- A label written before the marker belongs to the line.
@@ -621,7 +678,7 @@ function M.parse(line)
 			notations = {},
 			legacy = false,
 		}
-		read_body(paren_dice, extra)
+		read_body(paren_dice, extra, base)
 		out.notation = extra.notation or out.notation
 		out.total = extra.total or out.total
 		out.rolls = extra.rolls or out.rolls

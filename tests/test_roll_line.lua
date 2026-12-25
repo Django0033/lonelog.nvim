@@ -159,7 +159,7 @@ end
 
 do
 	local r = roll_line.process_line("d: 1d6", test_tables)
-	if test("d: single die", r ~= nil and r:match("^d: 1d6%[4%] = 4")) then
+	if test("d: single die", r ~= nil and r:match("^d: 1d6=4")) then
 		passed = passed + 1
 	else
 		failed = failed + 1
@@ -184,6 +184,96 @@ do
 		passed = passed + 1
 	else
 		failed = failed + 1
+	end
+end
+
+print()
+print("=== process_line (rewrite in place) ===")
+
+-- Each case is { name, line, expected output }.
+local rewrite_cases = {
+	{ "canonical line keeps label, target and verdict",
+		"d: Sigilo d6=5 vs ND 4 -> Éxito",
+		"d: Sigilo d6=3 vs ND 4 -> Éxito" },
+	{ "label with spaces preserved",
+		"d: Forzar cerradura d20+3=17 vs CD 15 -> Éxito",
+		"d: Forzar cerradura d20+3=3 vs CD 15 -> Éxito" },
+	{ "free text verdict untouched",
+		"d: Atacar 2d6+2=9 -> Impacto",
+		"d: Atacar 2d6+2=3 -> Impacto" },
+	{ "line without a total gets the canonical total",
+		"d: 2d6+3",
+		"d: 2d6+3=10" },
+	{ "legacy breakdown is refreshed",
+		"d: 2d6+3[4, 2] = 10",
+		"d: 2d6+3[4, 3]=10" },
+	{ "verdict abbreviation preserved",
+		"d: Sigilo d6=5 >= 4 -> S",
+		"d: Sigilo d6=3 >= 4 -> F" },
+	{ "verdict language preserved",
+		"d: Sigilo d6=5 >= 4 -> Éxito",
+		"d: Sigilo d6=3 >= 4 -> Fallo" },
+	{ "english long verdict preserved",
+		"d: Sigilo d6=5 >= 4 -> Success",
+		"d: Sigilo d6=3 >= 4 -> Fail" },
+	{ "vs target never rewrites the verdict",
+		"d: Peligro d6+2=6 vs 4,8 -> Impacto Débil",
+		"d: Peligro d6+2=3 vs 4,8 -> Impacto Débil" },
+	{ "bare comparison keeps a true verdict",
+		"d: 5≥4 -> S",
+		"d: 5≥4 -> S" },
+	{ "bare comparison corrects a wrong verdict",
+		"d: 5≥4 -> F",
+		"d: 5≥4 -> S" },
+	{ "bare comparison keeps a false verdict",
+		"d: 2<4 -> F",
+		"d: 2<4 -> F" },
+	{ "bare comparison corrects a wrong failure",
+		"d: 2<4 -> S",
+		"d: 2<4 -> F" },
+	{ "multi expression writes both totals",
+		"d: 2d6, 1d8",
+		"d: 2d6=3, 1d8=3" },
+	{ "indented line keeps its indent",
+		"  d: 2d6+3",
+		"  d: 2d6+3=10" },
+}
+
+for _, case in ipairs(rewrite_cases) do
+	local r = roll_line.process_line(case[2], test_tables)
+	if test(case[1], r == case[3]) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+		print("    expected: " .. case[3] .. "\n    actual:   " .. tostring(r))
+	end
+end
+
+print()
+print("=== parsers.roll spans ===")
+
+local roll_parser = require("lonelog.parsers.roll")
+
+-- Each case is { line, expression span text, total span text }.
+local span_cases = {
+	{ "d: Sigilo d6=5 vs ND 4 -> Éxito", "d6", "5" },
+	{ "d: Atacar 2d6+2=9 -> Impacto", "2d6+2", "9" },
+	{ "  d: 2d6+3[4, 2] = 10", "2d6+3", "10" },
+	{ "d: 5≥4 -> S", nil, nil },
+}
+
+for _, case in ipairs(span_cases) do
+	local components = roll_parser.parse(case[1])
+	local expression = components and components.expr_span
+		and case[1]:sub(components.expr_span.start, components.expr_span.finish) or nil
+	local written = components and components.total_span
+		and case[1]:sub(components.total_span.start, components.total_span.finish) or nil
+	if test("spans of " .. case[1], expression == case[2] and written == case[3]) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+		print("    expected: " .. tostring(case[2]) .. " / " .. tostring(case[3]))
+		print("    actual:   " .. tostring(expression) .. " / " .. tostring(written))
 	end
 end
 
@@ -222,7 +312,7 @@ end
 
 do
 	local r = roll_line.process_line("  d: 1d6", test_tables)
-	local ok = r ~= nil and r:match("^  d: 1d6%[4%] = 4")
+	local ok = r ~= nil and r:match("^  d: 1d6=4")
 	if test("indented d: not caught by label pattern", ok) then
 		passed = passed + 1
 	else

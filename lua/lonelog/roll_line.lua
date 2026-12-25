@@ -28,10 +28,6 @@ local function parse_tbl_line(line)
 	return nil
 end
 
-local function extract_d_notation(line)
-	return line:match("^%s*d:%s*([%w%+%-%>%%%!%#%<%=\040%s,]+)")
-end
-
 local function extract_label_notation(line)
 	local trimmed = line:match("^%s*(.-)%s*$")
 	if not trimmed then return nil end
@@ -42,6 +38,115 @@ local function extract_label_notation(line)
 		label = label:match("^%s*(.-)%s*$"):lower(),
 		notation = notation,
 	}
+end
+
+--- Replace a span of a line with a text.
+--- @param line string
+--- @param start number First byte of the span
+--- @param finish number Last byte of the span
+--- @param text string
+--- @return string
+local function splice(line, start, finish, text)
+	return line:sub(1, start - 1) .. text .. line:sub(finish + 1)
+end
+
+--- Tell whether a notation carries a compare point or a special suffix. Those
+--- notations are written with a space before the equal sign.
+--- @param notation string
+--- @return boolean
+local function needs_space(notation)
+	if notation:match("[<>]") then
+		return true
+	end
+	if notation:sub(-1) == "!" then
+		return true
+	end
+	local suffix = notation:match("(%a+)$") or ""
+	return suffix == "r" or suffix == "u" or suffix == "cs" or suffix == "cf"
+end
+
+--- Rewrite a dice line: only the rolled region changes, every other byte of
+--- the line stays where it was.
+--- @param line string
+--- @return string|nil output, string|nil error_message
+local function rewrite_d_line(line)
+	local components, err = require("lonelog.parsers.roll").parse(line)
+	if not components then
+		return nil, err
+	end
+
+	local dice = require("lonelog.dice")
+	local total = components.total
+	local region_start, region_end, replacement
+
+	if #components.notations > 1 then
+		-- Several expressions: roll every one of them and write the totals back.
+		local spans = components.expr_spans
+		local pieces = {}
+		for index, span in ipairs(spans) do
+			local result, roll_error = dice.roll(span.notation)
+			if not result then
+				return nil, roll_error
+			end
+			table.insert(pieces, span.notation .. "=" .. tostring(result.total))
+			if index < #spans then
+				local gap = line:sub(span.finish + 1, spans[index + 1].start - 1)
+				table.insert(pieces, gap:find("=") and ", " or gap)
+			end
+		end
+		replacement = table.concat(pieces)
+		region_start = spans[1].start
+		region_end = spans[#spans].finish
+	elseif components.expr_span then
+		local result, roll_error = dice.roll(components.notation)
+		if not result then
+			return nil, roll_error
+		end
+		total = result.total
+		region_start = components.expr_span.start
+		region_end = components.expr_span.finish
+		replacement = components.notation
+		if components.context_span then
+			-- The context follows the expression: it stays outside the
+			-- rewritten region.
+			region_start = components.context_span.finish + 1
+			replacement = ""
+		end
+		if components.rolls and #components.rolls > 0 and result.rolls and #result.rolls > 0 then
+			-- The line carried a breakdown: the fresh one replaces it.
+			replacement = replacement .. "[" .. table.concat(result.rolls, ", ") .. "]"
+		end
+		replacement = replacement
+			.. (needs_space(components.notation) and " = " or "=")
+			.. tostring(total)
+		if components.total_span then
+			region_end = components.total_span.finish
+			local gap = line:sub(components.expr_span.finish + 1, components.total_span.start - 1)
+			if gap:find("%)") then
+				return nil, "unsupported roll line shape"
+			end
+		elseif components.rolls and #components.rolls > 0 then
+			-- A breakdown without a total: the breakdown is refreshed as well.
+			local close = line:find("]", region_end + 1, true)
+			if close then
+				region_end = close
+			end
+		end
+	end
+
+	local output = line
+
+	-- The verdict is rewritten only when the line derives it.
+	local token = require("lonelog.parsers.verdict").rewrite_result(components, total)
+	if token and token ~= components.result and components.result_span then
+		output = splice(output, components.result_span.start, components.result_span.finish, token)
+	end
+
+	if replacement then
+		output = splice(output, region_start, region_end, replacement)
+	end
+
+	return output
 end
 
 function M.process_line(line, tables)
@@ -92,24 +197,7 @@ function M.process_line(line, tables)
 	end
 
 	if lower:match("^d:") then
-		local raw = extract_d_notation(line)
-		if not raw then
-			return nil
-		end
-
-		local dice = require("lonelog.dice")
-		local parts = {}
-		for token in raw:gmatch("[^,]+") do
-			local notation = token:match("^%s*(.-)%s*$")
-			local result, err = dice.roll(notation)
-			if not result then
-				return nil, err
-			end
-			table.insert(parts, result.display)
-		end
-
-		local indent = line:match("^(%s*)")
-		return indent .. "d: " .. table.concat(parts, ", ")
+		return rewrite_d_line(line)
 	end
 
 	local label_info = extract_label_notation(line)
