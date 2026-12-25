@@ -20,15 +20,16 @@ cd "$(dirname "$0")/.." || { echo "test suite: cannot enter the project root" >&
 
 # Pick the first interpreter that can parse Lua 5.2 syntax, not merely the
 # first one named lua: a Lua 5.1 build cannot load this repository.
+interpreter_candidates=(lua luajit lua5.4 lua5.3 lua5.2)
 lua_bin=""
-for candidate in lua luajit lua5.4 lua5.3 lua5.2; do
+for candidate in "${interpreter_candidates[@]}"; do
   if command -v "$candidate" >/dev/null 2>&1 && printf 'goto c\n::c::\n' | "$candidate" - >/dev/null 2>&1; then
     lua_bin="$candidate"
     break
   fi
 done
 if [ -z "$lua_bin" ]; then
-  echo "test suite: no Lua interpreter with Lua 5.2 syntax found (tried lua, luajit, lua5.4, lua5.3, lua5.2)" >&2
+  echo "test suite: no Lua interpreter with Lua 5.2 syntax found (tried ${interpreter_candidates[*]})" >&2
   exit 127
 fi
 
@@ -47,7 +48,7 @@ fi
 # A suite is a file path: an option-like argument could succeed without one.
 for suite in "${suites[@]}"; do
   case "$suite" in
-    -*) echo "test suite: '$suite' looks like an option, this command takes no options" >&2; exit 2 ;;
+    -*) echo "test suite: '$suite' looks like an option, suites are file paths" >&2; exit 2 ;;
   esac
 done
 
