@@ -40,19 +40,32 @@ local function normalize_progress_type(raw_type)
   return raw_type
 end
 
--- Parse a d: buffer line like "d: 2d6+3[4, 2] = 10" into its components.
-local function parse_dice_line(line)
+-- Read the deprecated bracketed shape, "d: 4df[-1, 0, 1, 0] = 0".
+-- It may carry a notation the roll parser does not know, the lowercase fate
+-- dice, so it keeps a reader of its own.
+local function parse_deprecated_dice_line(line)
 	local notation, rolls_str, total_str = line:match("^d:%s*([^%[]+)%[([^%]]*)%]%s*=%s*(%d+)")
 	if not notation then
 		return nil
 	end
-	notation = vim.trim(notation)
-	local total = tonumber(total_str)
 	local rolls = {}
-	for v in rolls_str:gmatch("(%d+)") do
-		table.insert(rolls, tonumber(v))
+	for value in rolls_str:gmatch("(%d+)") do
+		table.insert(rolls, tonumber(value))
 	end
-	return { notation = notation, rolls = rolls, total = total }
+	return { notation = vim.trim(notation), rolls = rolls, total = tonumber(total_str) }
+end
+
+-- Parse a d: buffer line into the components the roll statistics need.
+-- Both the canonical v1.7 line ("d: Sigilo d6=5 vs ND 4 -> Exito") and the
+-- deprecated bracketed line ("d: 2d6+3[4, 2] = 10") are read with the shared
+-- roll parser, so the statistics group them the same way.
+-- A line without a dice notation or without a written total is not a roll.
+local function parse_dice_line(line)
+	local roll = require("lonelog.parsers.roll").parse(line)
+	if roll and roll.notation and roll.total then
+		return { notation = roll.notation, rolls = roll.rolls or {}, total = roll.total }
+	end
+	return parse_deprecated_dice_line(line)
 end
 
 -- Aggregate roll data from history and buffer d: lines into the rolls output structure.

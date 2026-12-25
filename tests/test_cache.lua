@@ -827,6 +827,55 @@ do
 end
 
 -- =============================================
+-- 32. Roll aggregation: canonical v1.7 dice lines
+-- =============================================
+do
+  -- Parse a single line in its own buffer and return the roll statistics.
+  local function single_roll(line)
+    _bufs[7] = { changedtick = 1, lines = { line } }
+    mock_dice_history = {}
+    mock_oracle_history = {}
+    cache.invalidate(7)
+    local data = cache.get(7)
+    _bufs[7] = nil
+    return data.rolls
+  end
+
+  local canonical = {
+    { line = "d: Sigilo d6=5 vs ND 4 -> Éxito", notation = "d6", total = 5 },
+    { line = "d: Forzar cerradura d20+3=17 vs CD 15 -> Éxito", notation = "d20+3", total = 17 },
+    { line = "d: Atacar 2d6+2=9 -> Impacto", notation = "2d6+2", total = 9 },
+    { line = "d: Golpear 2d6+2[4, 3]=9 -> Impacto", notation = "2d6+2", total = 9 },
+  }
+
+  for _, case in ipairs(canonical) do
+    local rolls = single_roll(case.line)
+    local entry = rolls.by_type[1]
+    check("rolls: canonical counted (" .. case.notation .. ")", rolls.total_rolls, 1)
+    check("rolls: canonical single notation (" .. case.notation .. ")", #rolls.by_type, 1)
+    check("rolls: canonical notation (" .. case.notation .. ")", entry and entry.notation, case.notation)
+    check("rolls: canonical count (" .. case.notation .. ")", entry and entry.count, 1)
+    check("rolls: canonical total (" .. case.notation .. ")", entry and entry.sum, case.total)
+  end
+
+  -- The deprecated bracketed line keeps the notation and the total it had.
+  local legacy = single_roll("d: 2d6+3[4, 2] = 10")
+  local legacy_entry = legacy.by_type[1]
+  check("rolls: legacy counted", legacy.total_rolls, 1)
+  check("rolls: legacy single notation", #legacy.by_type, 1)
+  check("rolls: legacy notation", legacy_entry and legacy_entry.notation, "2d6+3")
+  check("rolls: legacy total", legacy_entry and legacy_entry.sum, 10)
+
+  -- The deprecated shape keeps its notation when the roll parser does not
+  -- know it, the lowercase fate dice.
+  local fate = single_roll("d: 4df[-1, 0, 1, 0] = 0")
+  local fate_entry = fate.by_type[1]
+  check("rolls: deprecated 4df counted", fate.total_rolls, 1)
+  check("rolls: deprecated 4df notation", fate_entry and fate_entry.notation, "4df")
+  check("rolls: deprecated 4df total", fate_entry and fate_entry.sum, 0)
+end
+
+-- =============================================
 -- Summary
 -- =============================================
 print()
