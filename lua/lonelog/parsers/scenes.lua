@@ -9,6 +9,34 @@ local SCENE_TYPES = {
 }
 M.SCENE_TYPES = SCENE_TYPES
 
+-- Stable order for scene groups in pickers and the group browser.
+local SCENE_ORDER = { "main", "flashback", "sub", "thread" }
+local SCENE_RANK = {}
+for index, key in ipairs(SCENE_ORDER) do
+	SCENE_RANK[key] = index
+end
+
+local function sorted_summary_keys(summary)
+	local keys = {}
+	for key in pairs(summary) do
+		table.insert(keys, key)
+	end
+	table.sort(keys, function(a, b)
+		local rank_a, rank_b = SCENE_RANK[a], SCENE_RANK[b]
+		if rank_a and rank_b then
+			return rank_a < rank_b
+		end
+		if rank_a then
+			return true
+		end
+		if rank_b then
+			return false
+		end
+		return tostring(a) < tostring(b)
+	end)
+	return keys
+end
+
 -- Parse all scenes from a buffer
 function M.parse_scenes(bufnr)
 	bufnr = bufnr or vim.api.nvim_get_current_buf()
@@ -223,7 +251,7 @@ function M.show_scenes_picker()
 		return a.sort_key < b.sort_key
 	end)
 
-	if not require("lonelog.config").should_use_telescope() then
+	if require("lonelog.config").resolve_picker() == "native" then
 		M.show_scenes_browser(scenes)
 		return
 	end
@@ -233,7 +261,8 @@ function M.show_scenes_picker()
 	local type_items, key_by_label = {}, {}
 	table.insert(type_items, "All Scenes (" .. #scenes .. ")")
 	key_by_label["All Scenes (" .. #scenes .. ")"] = "all"
-	for k, v in pairs(summary) do
+	for _, k in ipairs(sorted_summary_keys(summary)) do
+		local v = summary[k]
 		if k ~= "all" then
 			local label = v.label .. " (" .. v.count .. ")"
 			table.insert(type_items, label)
@@ -278,7 +307,8 @@ function M.show_scenes_browser(all_scenes)
 		name = "All Scenes",
 		items = all_scenes,
 	})
-	for k, v in pairs(summary) do
+	for _, k in ipairs(sorted_summary_keys(summary)) do
+		local v = summary[k]
 		if k ~= "all" then
 			local filtered = vim.tbl_filter(function(s) return s.type == k end, all_scenes)
 			table.insert(groups, {

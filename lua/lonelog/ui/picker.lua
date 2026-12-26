@@ -36,33 +36,53 @@ function M.telescope_pick(items, opts)
 	}):find()
 end
 
--- Pick items using Telescope or native sidebar
----@param options table {items, format_items, on_select, title}
+local function open_native(options, items, format_item, on_select)
+	require("lonelog.ui.sidebar").open(options.title or "Select", items, {
+		format_item = format_item,
+		on_select = on_select,
+	})
+end
+
+local function try_telescope(options, items, format_item, on_select)
+	local ok = pcall(M.telescope_pick, items, {
+		title = options.title or "Select",
+		format_item = format_item,
+		on_select = on_select,
+	})
+	return ok
+end
+
+local function try_snacks(options, items, format_item, on_select)
+	local ok, result = pcall(function()
+		return require("lonelog.ui.snacks").open({
+			title = options.title or "Select",
+			items = items,
+			format_item = format_item,
+			on_select = on_select,
+		})
+	end)
+	return ok and result == true
+end
+
+-- Pick items using the configured backend (Telescope, Snacks or native)
+---@param options table {items, format_item, on_select, title}
 function M.pick(options)
 	options = options or {}
 	local items = options.items or {}
 	local format_item = options.format_item or tostring
 	local on_select = options.on_select or function() end
 
-	if not require("lonelog.config").should_use_telescope() then
-		require("lonelog.ui.sidebar").open(options.title or "Select", items, {
-			format_item = format_item,
-			on_select = on_select,
-		})
-		return
+	local backend = require("lonelog.config").resolve_picker()
+	if backend == "telescope" then
+		if try_telescope(options, items, format_item, on_select) then
+			return
+		end
+	elseif backend == "snacks" then
+		if try_snacks(options, items, format_item, on_select) then
+			return
+		end
 	end
-
-	local ok, err = pcall(M.telescope_pick, items, {
-		title = options.title or "Select",
-		format_item = format_item,
-		on_select = on_select,
-	})
-	if not ok then
-		require("lonelog.ui.sidebar").open(options.title or "Select", items, {
-			format_item = format_item,
-			on_select = on_select,
-		})
-	end
+	open_native(options, items, format_item, on_select)
 end
 
 return M

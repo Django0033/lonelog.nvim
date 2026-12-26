@@ -171,6 +171,40 @@ do
 end
 
 -- ============================================================
+-- navigate_to_room picker routing
+-- ============================================================
+
+do
+	local old_vim, old_ui = _G.vim, package.loaded["lonelog.ui"]
+	local pick_args, moved
+	local lines = { "[R:1|active|entry|exits N:R2]", "[R:2|unexplored|hall]" }
+	package.loaded["lonelog.ui"] = { pick = function(args) pick_args = args end }
+	_G.vim = {
+		api = {
+			nvim_get_current_buf = function() return 1 end,
+			nvim_win_get_cursor = function() return { 1, 0 } end,
+			nvim_buf_get_lines = function(_, first, last)
+				if last == -1 then return lines end
+				return { lines[first + 1] }
+			end,
+			nvim_win_set_cursor = function(_, pos) moved = pos end,
+		},
+		notify = function() end,
+		log = { levels = { INFO = 1, WARN = 2 } },
+		cmd = function() end,
+	}
+	M.navigate_to_room()
+	check("navigate: routes through ui.pick", pick_args ~= nil, true)
+	check("navigate: title", pick_args.title, "Navigate to room")
+	check("navigate: one exit item", #pick_args.items, 1)
+	check("navigate: item label", pick_args.items[1].label, "N -> R2 (unexplored|hall)")
+	pick_args.on_select(pick_args.items[1])
+	check("navigate: on_select moves cursor", moved[1], 2)
+	_G.vim = old_vim
+	package.loaded["lonelog.ui"] = old_ui
+end
+
+-- ============================================================
 
 print()
 print(string.format("RESULTS: %d passed, %d failed", passed, failed))

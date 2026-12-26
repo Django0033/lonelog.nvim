@@ -141,9 +141,9 @@ vim-pack (built-in)~
 Call setup() with an optional table of overrides. All keys and defaults:
 >
   require("lonelog").setup({
-    -- Picker: "auto" (detect Telescope), true (always Telescope),
-    --         false (split browser)
-    use_telescope = "auto",
+    -- Picker backend: "auto" (Telescope, then Snacks, then native),
+    -- "telescope", "snacks" or "native"
+    picker = "auto",
 
     -- Native sidebar width
     sidebar = { width = 50 },
@@ -252,10 +252,17 @@ Call setup() with an optional table of overrides. All keys and defaults:
   })
 <
 
-Config key: use_telescope~
-  "auto"  - Use Telescope if the plugin is installed, split browser otherwise.
-  true    - Always use Telescope (error if not installed).
-  false   - Always use the built-in split browser for tags and scenes.
+Config key: picker~
+  "auto"      - Use Telescope when installed, then Snacks, then the native
+                picker.
+  "telescope" - Always use Telescope.
+  "snacks"    - Always use Snacks (falls back to the native picker if
+                Snacks is unavailable or fails).
+  "native"    - Use the built-in split browser and sidebar.
+
+  The old use_telescope key is still accepted as an alias when picker is
+  not set: "auto" maps to "auto", true maps to "telescope", and false maps
+  to "native". An explicit picker value wins over use_telescope.
 
 Config key: campaign~
   Default values for campaign header fields. Used when creating a new
@@ -993,6 +1000,7 @@ Sidebar picker keymaps (native mode)~
   j           Move selection down
   k           Move selection up
   <CR>        Select item
+  /           Search within the current group (group browser)
   q / <Esc>   Close sidebar
 
 ==============================================================================

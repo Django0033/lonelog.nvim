@@ -17,6 +17,97 @@ local TAG_TYPES = {
 }
 M.TAG_TYPES = TAG_TYPES
 
+-- Stable order for tag groups in pickers and the group browser.
+local TYPE_ORDER = { "N", "L", "E", "PC", "THREAD", "CLOCK", "TRACK", "TIMER", "INV", "WEALTH", "R", "F" }
+local TYPE_RANK = {}
+for index, key in ipairs(TYPE_ORDER) do
+	TYPE_RANK[key] = index
+end
+
+local function sorted_summary_keys(summary)
+	local keys = {}
+	for key in pairs(summary) do
+		table.insert(keys, key)
+	end
+	table.sort(keys, function(a, b)
+		local rank_a, rank_b = TYPE_RANK[a], TYPE_RANK[b]
+		if rank_a and rank_b then
+			return rank_a < rank_b
+		end
+		if rank_a then
+			return true
+		end
+		if rank_b then
+			return false
+		end
+		return tostring(a) < tostring(b)
+	end)
+	return keys
+end
+
+local function state_index(states)
+	local by_key = {}
+	for _, state in ipairs(states or {}) do
+		by_key[tostring(state.type) .. "\0" .. tostring(state.name)] = state
+	end
+	return by_key
+end
+
+local function format_resolved_state(state)
+	if type(state) ~= "table" then
+		return nil
+	end
+	local parts = {}
+	for _, value in ipairs(state.values or {}) do
+		table.insert(parts, tostring(value))
+	end
+	local categories = {}
+	for category in pairs(state.categories or {}) do
+		table.insert(categories, category)
+	end
+	table.sort(categories)
+	for _, category in ipairs(categories) do
+		local members = state.categories[category] or {}
+		if #members > 0 then
+			table.insert(parts, category .. ": " .. table.concat(members, ", "))
+		else
+			table.insert(parts, category)
+		end
+	end
+	local fields = {}
+	for field in pairs(state.numerics or {}) do
+		table.insert(fields, field)
+	end
+	table.sort(fields)
+	for _, field in ipairs(fields) do
+		local value = state.numerics[field]
+		local maximum = state.numeric_max and state.numeric_max[field]
+		local text = tostring(value)
+		if maximum then
+			text = text .. "/" .. tostring(maximum)
+		end
+		table.insert(parts, field .. "=" .. text)
+	end
+	if type(state.count) == "number" then
+		table.insert(parts, "#" .. tostring(state.count))
+	end
+	if type(state.counter) == "table" then
+		local current = state.counter.current or 0
+		local text = tostring(current)
+		if state.counter.max then
+			text = text .. "/" .. tostring(state.counter.max)
+		end
+		table.insert(parts, "counter " .. text)
+	end
+	if state.state then
+		table.insert(parts, tostring(state.state))
+	end
+	if #parts == 0 then
+		return nil
+	end
+	return table.concat(parts, ", ")
+end
+
 -- The normalised type of every known type: the type as Appendix D section
 -- D.5.6 writes it. It is what keeps a clock and an event apart.
 local NORMALIZED_TYPES = {
@@ -279,9 +370,13 @@ function M.parse_tag(raw, line_num)
 end
 
 -- Format tag for display in picker
-function M.format_tag_display(tag)
+function M.format_tag_display(tag, state)
 	local parts =
 		{ "L" .. tag.line .. " | " .. (tag.is_reference and "#" or "") .. "[" .. tag.type .. "] " .. tag.name }
+	local state_text = format_resolved_state(state)
+	if state_text then
+		table.insert(parts, " | state: " .. state_text)
+	end
 	if tag.is_multiline and #tag.tags > 0 then
 		table.insert(parts, "\n" .. string.rep(" ", 8) .. "├─ " .. table.concat(tag.tags, "\n" .. string.rep(" ", 8) .. "├─ "))
 	end
@@ -327,7 +422,8 @@ function M.show_tags_picker()
 		vim.notify("lonelog: No file name", vim.log.levels.WARN)
 		return
 	end
-	local file_tags = require("lonelog.cache").get(bufnr).tags
+	local cached = require("lonelog.cache").get(bufnr)
+	local file_tags = cached.tags
 	if #file_tags == 0 then
 		vim.notify("lonelog: No tags found", vim.log.levels.INFO)
 		return
@@ -336,13 +432,14 @@ function M.show_tags_picker()
 		return a.line < b.line
 	end)
 
-	-- Use browser if Telescope is disabled
-	if not require("lonelog.config").should_use_telescope() then
-		M.show_tags_browser(file_tags)
+	-- Use the native browser only when the native picker is selected.
+	if require("lonelog.config").resolve_picker() == "native" then
+		M.show_tags_browser(file_tags, cached.states)
 		return
 	end
 
 	-- Build type filter picker
+	local states_by_key = state_index(cached.states)
 	local summary = M.tags_summary(file_tags)
 	local type_items, key_by_label = {}, {}
 	local total_unique = 0
@@ -351,7 +448,8 @@ function M.show_tags_picker()
 	end
 	table.insert(type_items, "All Tags (" .. total_unique .. ")")
 	key_by_label["All Tags (" .. total_unique .. ")"] = "all"
-	for k, v in pairs(summary) do
+	for _, k in ipairs(sorted_summary_keys(summary)) do
+		local v = summary[k]
 		local label = v.label .. " (" .. v.count .. ")"
 		table.insert(type_items, label)
 		key_by_label[label] = k
@@ -372,7 +470,8 @@ function M.show_tags_picker()
 				end, file_tags)
 			local items = {}
 			for _, t in ipairs(filtered) do
-				table.insert(items, { tag = t, display = M.format_tag_display(t) })
+				local state = states_by_key[tostring(t.type) .. "\0" .. tostring(t.name)]
+				table.insert(items, { tag = t, display = M.format_tag_display(t, state) })
 			end
 			ui_pick({
 				title = "Lonelog Tags",
@@ -390,7 +489,14 @@ end
 
 local buf_util = require("lonelog.ui.buffer")
 
-function M.show_tags_browser(all_tags)
+function M.show_tags_browser(all_tags, states)
+	if states == nil then
+		local ok, cached = pcall(function()
+			return require("lonelog.cache").get(vim.api.nvim_get_current_buf())
+		end)
+		states = ok and type(cached) == "table" and cached.states or {}
+	end
+	local states_by_key = state_index(states)
 	local summary = M.tags_summary(all_tags)
 	local groups = {}
 	local total_unique = 0
@@ -402,7 +508,8 @@ function M.show_tags_browser(all_tags)
 		name = "All Tags",
 		items = all_tags,
 	})
-	for k, v in pairs(summary) do
+	for _, k in ipairs(sorted_summary_keys(summary)) do
+		local v = summary[k]
 		local filtered = vim.tbl_filter(function(t) return t.type == k end, all_tags)
 		table.insert(groups, {
 			label = v.label .. " (" .. v.count .. ")",
@@ -414,7 +521,9 @@ function M.show_tags_browser(all_tags)
 	buf_util.open_group_browser({
 		title = "Lonelog Tags",
 		groups = groups,
-		format_item = M.format_tag_display,
+		format_item = function(tag)
+			return M.format_tag_display(tag, states_by_key[tostring(tag.type) .. "\0" .. tostring(tag.name)])
+		end,
 		on_select = function(tag)
 			vim.api.nvim_win_set_cursor(0, { tag.line, 0 })
 		end,

@@ -59,7 +59,7 @@ as you wrote them.
 
 **Add-on system** — Optional modules for combat blocks with round markers, dungeon status with room state editor and ASCII maps, and resource tracking with supply dice and slot-based inventory.
 
-**Telescope integration** — Auto-detected; falls back to a built-in vertical split browser with search filtering when Telescope is not available.
+**Picker backends** — Telescope, Snacks or the built-in vertical split browser. `picker = "auto"` picks Telescope, then Snacks, then the native picker; the native group browser supports search with `/`.
 
 **Zero dependencies** — Pure Lua, requires only Neovim 0.8+.
 
@@ -204,7 +204,7 @@ require("lonelog").setup()
 
 ```lua
 require("lonelog").setup({
-  use_telescope = "auto",         -- "auto" | true | false
+  picker = "auto",                -- "auto" | "telescope" | "snacks" | "native"
   sidebar = { width = 50 },
   float = { border = "rounded", height = 0.4, width = 0.6 },
   oracle = { default_table = "fate", persist_chaos = true, custom_tables = {} },
@@ -240,10 +240,10 @@ require("lonelog").setup({
 > They appear in the `:LonelogOracle` picker alongside the built-in tables.
 
 > [!TIP]
-> Set `use_telescope = "auto"` (default) to use Telescope when installed.
-> When Telescope is not available, a vertical split browser with search
-> filtering is used for tag and scene navigation. Other pickers (oracles,
-> main menu) fall back to the native sidebar.
+> `picker = "auto"` (default) uses Telescope when installed, then Snacks,
+> then the native picker. Set `picker` to `"telescope"`, `"snacks"` or
+> `"native"` to force a backend. The old `use_telescope = "auto" | true | false`
+> key is still accepted as an alias when `picker` is not set.
 
 > [!TIP]
 > Disable or rebind any keymap:

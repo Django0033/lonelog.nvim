@@ -108,6 +108,44 @@ do
 end
 
 -- ============================================================
+-- edit_room_state picker routing
+-- ============================================================
+
+do
+	local old_vim, old_ui = _G.vim, package.loaded["lonelog.ui"]
+	local pick_args, written
+	local lines = { "[R:1|active|entry]" }
+	package.loaded["lonelog.ui"] = { pick = function(args) pick_args = args end }
+	_G.vim = {
+		api = {
+			nvim_get_current_buf = function() return 1 end,
+			nvim_win_get_cursor = function() return { 1, 0 } end,
+			nvim_buf_get_lines = function(_, first, last)
+				if last == -1 then return lines end
+				return { lines[first + 1] }
+			end,
+			nvim_buf_set_lines = function(_, _, _, _, replacement)
+				written = replacement[1]
+			end,
+		},
+		notify = function() end,
+		log = { levels = { INFO = 1, WARN = 2 } },
+	}
+	M.edit_room_state()
+	check("state: routes through ui.pick", pick_args ~= nil, true)
+	check("state: title", pick_args.title, "Toggle room state")
+	check("state: all options", #pick_args.items, 8)
+	local cleared
+	for _, item in ipairs(pick_args.items) do
+		if item.state == "cleared" then cleared = item end
+	end
+	pick_args.on_select(cleared)
+	check("state: toggled tag written", written, "[R:1|active,cleared|entry]")
+	_G.vim = old_vim
+	package.loaded["lonelog.ui"] = old_ui
+end
+
+-- ============================================================
 
 print()
 print(string.format("RESULTS: %d passed, %d failed", passed, failed))

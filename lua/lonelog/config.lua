@@ -84,7 +84,7 @@ local defaults = {
 		-- Tag completion (insert mode)
 		complete_tag = "<C-l>c",
 	},
-	use_telescope = "auto",
+	picker = "auto",
 	sidebar = { width = 50 },
 	float = { border = "rounded", height = 0.4, width = 0.6 },
 	oracle = {
@@ -112,7 +112,21 @@ M.options = vim.deepcopy(defaults)
 
 -- Merge user options with defaults
 function M.setup(opts)
-	M.options = vim.tbl_deep_extend("force", M.options, opts or {})
+	opts = opts or {}
+	local normalized = vim.deepcopy(opts)
+	-- Backwards compatibility: use_telescope was the old switch. An explicit
+	-- picker key wins over it.
+	if normalized.picker == nil and normalized.use_telescope ~= nil then
+		local legacy = normalized.use_telescope
+		if legacy == true then
+			normalized.picker = "telescope"
+		elseif legacy == false then
+			normalized.picker = "native"
+		elseif legacy == "auto" then
+			normalized.picker = "auto"
+		end
+	end
+	M.options = vim.tbl_deep_extend("force", M.options, normalized)
 end
 
 -- Get current configuration
@@ -120,17 +134,40 @@ function M.get()
 	return M.options
 end
 
--- Check if we should use Telescope picker
--- Returns: true if Telescope should be used, false for native sidebar
-function M.should_use_telescope()
-	local use = M.options.use_telescope
-	if use == true then
-		return true
-	end
-	if use == false then
+local function module_available(name)
+	local ok = pcall(require, name)
+	return ok
+end
+
+local function snacks_available()
+	local ok, snacks = pcall(require, "snacks")
+	if not ok or type(snacks) ~= "table" then
 		return false
 	end
-	return pcall(require, "telescope")
+	local ok_picker, picker = pcall(function() return snacks.picker end)
+	return ok_picker and picker ~= nil
+end
+
+-- Resolve the picker backend: "telescope", "snacks" or "native".
+-- "auto" checks Telescope first, then Snacks, then the native picker.
+function M.resolve_picker()
+	local picker = M.options.picker or "auto"
+	if picker == "telescope" or picker == "snacks" or picker == "native" then
+		return picker
+	end
+	if module_available("telescope") then
+		return "telescope"
+	end
+	if snacks_available() then
+		return "snacks"
+	end
+	return "native"
+end
+
+-- Check if we should use Telescope picker
+-- Kept for backwards compatibility; prefer resolve_picker().
+function M.should_use_telescope()
+	return M.resolve_picker() == "telescope"
 end
 
 return M
