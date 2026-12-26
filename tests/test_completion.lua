@@ -14,6 +14,8 @@ local _lines = {}
 local _cursor = { 1, 0 }
 local _tick = 0
 local _completed = nil
+local _pumvisible = 0
+local _complete_calls = 0
 
 _G.vim = {
 	api = {
@@ -39,10 +41,11 @@ _G.vim = {
 	},
 	fn = {
 		complete = function(startcol, items)
+			_complete_calls = _complete_calls + 1
 			_completed = { startcol = startcol, items = items }
 		end,
 		pumvisible = function()
-			return 0
+			return _pumvisible
 		end,
 	},
 }
@@ -69,6 +72,18 @@ local function complete(lines, row, col)
 	_tick = _tick + 1
 	_completed = nil
 	completion.complete_tag()
+	return _completed
+end
+
+-- Simulate a TextChangedI autocmd firing while the completion menu may be open.
+local function fallback(lines, row, col, pum)
+	_lines = lines
+	_cursor = { row, col }
+	_tick = _tick + 1
+	_pumvisible = pum or 0
+	_completed = nil
+	completion.try_complete()
+	_pumvisible = 0
 	return _completed
 end
 
@@ -143,6 +158,70 @@ check("the name position still completes names", function()
 	end
 	if offers(result.items, "friendly") then
 		error("the name position offered a value", 0)
+	end
+end)
+
+print()
+print("=== Completion: menu navigation and fallback ===")
+print()
+
+check("a visible completion menu is not re-completed", function()
+	local first = complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	if not first then
+		error("the initial completion offered nothing", 0)
+	end
+	local calls = _complete_calls
+	fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9, 1)
+	if _complete_calls ~= calls then
+		error("the fallback re-completed while the menu was visible", 0)
+	end
+end)
+
+check("an accepted completion is not reopened by the fallback", function()
+	local first = complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	if not first then
+		error("the initial completion offered nothing", 0)
+	end
+	local calls = _complete_calls
+	local result = fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|friendly" }, 2, 17, 0)
+	if _complete_calls ~= calls then
+		error("the fallback reopened the menu the user just accepted", 0)
+	end
+	if result then
+		error("the fallback offered a new menu", 0)
+	end
+end)
+
+check("repeated fallback events keep the accepted menu closed", function()
+	complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	local calls = _complete_calls
+	fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|friendly" }, 2, 17, 0)
+	fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|friendly" }, 2, 17, 0)
+	if _complete_calls ~= calls then
+		error("a repeated fallback event reopened the menu", 0)
+	end
+end)
+
+check("a new edit after acceptance triggers completion again", function()
+	complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|friendly" }, 2, 17, 0)
+	local calls = _complete_calls
+	local result = fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9, 0)
+	if _complete_calls == calls then
+		error("a new edit did not trigger completion again", 0)
+	end
+	if not result then
+		error("the new edit offered nothing", 0)
+	end
+end)
+
+check("manual completion still works after a closed menu", function()
+	complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	fallback({ "[N:Jonah|friendly|injured]", "[N:Jonah|friendly" }, 2, 17, 0)
+	local calls = _complete_calls
+	complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
+	if _complete_calls == calls then
+		error("the manual completion did not run", 0)
 	end
 end)
 

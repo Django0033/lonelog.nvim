@@ -1377,7 +1377,9 @@ Auto-trigger~
   As you type after [TYPE: in a markdown buffer, matching entity names are
   suggested. After a pipe (e.g. after "[N:Jonah|"), the values already
   known for that element are suggested. The cache refreshes only when the
-  buffer changes.
+  buffer changes. With the menu open, <C-n> and <C-p> move through the
+  matches; accepting one closes the menu and the auto-trigger does not
+  reopen it until you edit again.
 
 Manual trigger~
   <C-l>c  (insert mode)

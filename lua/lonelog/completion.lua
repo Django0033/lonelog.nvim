@@ -5,6 +5,26 @@ local M = {}
 -- every entry also carries the values known for the elements of that type
 local cache = {}
 
+-- Offers already shown, per buffer. The TextChangedI fallback uses this to
+-- tell an accepted completion apart from a new edit, so accepting a match
+-- (or navigating with <C-n>/<C-p>) does not immediately reopen the menu.
+local offers = {}
+
+-- The state reached by accepting an offer, per buffer. Repeated fallback
+-- events in this exact state stay quiet until the buffer changes again.
+local accepted = {}
+
+local function remember_offer(bufnr, row, col, line, startcol, items)
+	local base = line:sub(1, startcol - 1)
+	local suffix = line:sub(col + 2)
+	local lines = {}
+	for _, item in ipairs(items) do
+		lines[base .. item.word .. suffix] = true
+	end
+	offers[bufnr] = { row = row, lines = lines }
+	accepted[bufnr] = nil
+end
+
 function M.refresh_completions(bufnr)
 	bufnr = bufnr or 0
 	local changedtick = vim.api.nvim_buf_get_changedtick(bufnr)
@@ -154,6 +174,7 @@ function M.complete_tag()
 		end
 		-- The value starts right after the pipe.
 		local pipe = rest:find("|", 1, true)
+		remember_offer(bufnr, row, col, line, s + pipe, items)
 		vim.fn.complete(s + pipe, items)
 		return
 	end
@@ -216,6 +237,7 @@ function M.complete_tag()
 	-- s + #hash + #type_key = position of :
 	-- s + #hash + #type_key + 2 = position after : and its following char
 	local startcol = s + #name_hash + #name_type + 2
+	remember_offer(bufnr, row, col, line, startcol, items)
 	vim.fn.complete(startcol, items)
 end
 
@@ -223,6 +245,27 @@ function M.try_complete()
 	if vim.fn.pumvisible() > 0 then
 		return
 	end
+
+	local bufnr = vim.api.nvim_get_current_buf()
+	local cursor = vim.api.nvim_win_get_cursor(0)
+	local row, col = cursor[1] - 1, cursor[2]
+	local line = vim.api.nvim_buf_get_lines(0, row, row + 1, false)[1]
+
+	-- The fallback must not reopen a menu the user just accepted.
+	local snap = accepted[bufnr]
+	if snap and snap.row == row and snap.line == line and snap.col == col then
+		return
+	end
+
+	local offer = offers[bufnr]
+	if offer and offer.row == row and line and offer.lines[line] then
+		accepted[bufnr] = { row = row, line = line, col = col }
+		offers[bufnr] = nil
+		return
+	end
+	offers[bufnr] = nil
+	accepted[bufnr] = nil
+
 	local ok, err = pcall(M.complete_tag)
 	if not ok then
 		vim.notify("lonelog: Completion error: " .. tostring(err), vim.log.levels.ERROR)
