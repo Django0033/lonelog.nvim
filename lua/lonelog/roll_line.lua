@@ -137,13 +137,30 @@ local function rewrite_d_line(line)
 	local output = line
 
 	-- The verdict is rewritten only when the line derives it.
-	local token = require("lonelog.parsers.verdict").rewrite_result(components, total)
+	local verdict = require("lonelog.parsers.verdict")
+	local token = verdict.rewrite_result(components, total)
 	if token and token ~= components.result and components.result_span then
 		output = splice(output, components.result_span.start, components.result_span.finish, token)
 	end
 
 	if replacement then
 		output = splice(output, region_start, region_end, replacement)
+	end
+
+	if components.total_span == nil
+		and components.result == nil
+		and verdict.derives(components.comparison)
+		and total ~= nil
+	then
+		-- A line without a written total gains its canonical verdict.
+		local success = verdict.evaluate(components.comparison, total)
+		local finished = success and "Success" or "Fail"
+		local head = output:match("^(.-)%->%s*$")
+		if head then
+			output = head .. "-> " .. finished
+		else
+			output = output .. " -> " .. finished
+		end
 	end
 
 	return output

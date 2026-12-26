@@ -518,6 +518,64 @@ expect(
 expect_absent("comparison: a bare comparison has no dice expression", "d: 5≥4 -> S", "notation")
 
 expect(
+	"comparison: a comparison without a written total stays a core comparison",
+	"d: Sigilo d6 >= 4",
+	{
+		label = "Sigilo",
+		notation = "d6",
+		comparison_op = ">=",
+		comparison_value = 4,
+	}
+)
+
+expect_absent(
+	"comparison: a no-total comparison has no written total",
+	"d: Sigilo d6 >= 4",
+	"total"
+)
+
+expect(
+	"comparison: a no-total pool-shaped line is read as a core comparison",
+	"d: 5d6>=5",
+	{
+		notation = "5d6",
+		comparison_op = ">=",
+		comparison_value = 5,
+	}
+)
+
+do
+	local no_total_line = "d: Sigilo d6 >= 4"
+	local parsed_no_total = roll.parse(no_total_line)
+	local span_text = parsed_no_total and parsed_no_total.expr_span
+		and no_total_line:sub(parsed_no_total.expr_span.start, parsed_no_total.expr_span.finish)
+	check("comparison: the no-total expression span covers only the dice", span_text == "d6", {
+		"expected d6, got " .. tostring(span_text),
+	})
+end
+
+for _, case in ipairs({
+	{ "d: Sigilo d6 > 4", ">" },
+	{ "d: Sigilo d6 < 4", "<" },
+	{ "d: Sigilo d6 <= 4", "<=" },
+	{ "d: Sigilo d6 ≥ 4", ">=" },
+	{ "d: Sigilo d6 ≤ 4", "<" },
+}) do
+	local parsed_operator = roll.parse(case[1])
+	check(
+		"comparison: no-total operator " .. case[2] .. " on " .. case[1],
+		parsed_operator
+			and parsed_operator.notation == "d6"
+			and parsed_operator.comparison
+			and parsed_operator.comparison.op == case[2],
+		{
+			"notation=" .. tostring(parsed_operator and parsed_operator.notation)
+				.. " op=" .. tostring(parsed_operator and parsed_operator.comparison and parsed_operator.comparison.op),
+		}
+	)
+end
+
+expect(
 	"comparison: a vs target is neutral and carries no comparison",
 	"d: Peligro d6+2=6 vs 4,8 -> Impacto Débil",
 	{

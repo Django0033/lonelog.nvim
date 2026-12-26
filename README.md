@@ -351,14 +351,20 @@ Two rules worth knowing:
 - **Rolling a line replaces only the total.** The label, the context, the target
   and the result stay byte for byte what you wrote.
 - **The verdict is rewritten only when the line derives it.** A line that
-  declares a comparison (`>=`, `≥`, `<`) and ends in a judgment token gets that
-  token corrected when you re-roll it — and it keeps your language and your
-  abbreviation: `S` becomes `F`, `Éxito` becomes `Fallo`. Free text like
-  `-> Impacto` is never touched, and a `vs` target never rewrites anything.
+  declares a comparison (`>=`, `>`, `<`, `<=`) and ends in a judgment token
+  gets that token corrected when you re-roll it — and it keeps your language
+  and your abbreviation: `S` becomes `F`, `Éxito` becomes `Fallo`. Free text
+  like `-> Impacto` is never touched, and a `vs` target never rewrites
+  anything.
+- **A comparison without a written total is completed.** Rolling
+  `d: Sigilo d6 >= 4` rolls the dice, writes the total and appends the verdict
+  (`d: Sigilo d6=3 >= 4 -> Fail`). A written total keeps the pool behaviour
+  (`d: 5d6>=5 = 3`), and `vs N` never adds a verdict.
 
 ```
 d: Golpear +[flanqueo] 2d6+2[4, 3]=9 -> Impacto
 d: Sigilo d6=5 >= 4 -> S
+d: Sigilo d6 >= 4
 d: Peligro d6+2=6 vs 4,8 -> Impacto Débil
 ```
 

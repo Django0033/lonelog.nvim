@@ -16,7 +16,8 @@
 -- The distinction that matters most: a compare point inside the dice
 -- expression belongs to the dice grammar (it is a pool) and stays part of
 -- `notation`, while a compare point after the written total is a core
--- comparison that drives the verdict.
+-- comparison that drives the verdict. With no written total, a compare point
+-- is a core comparison so the roll completes with a total and a verdict.
 
 local M = {}
 
@@ -30,15 +31,17 @@ local UNICODE_OPERATORS = {
 -- The dice token: an optional count, the letter d and the kind of die.
 local DICE_PATTERN = "%d*%s*[dD][%dFf%%][%w%.]*"
 
--- Modifiers that may follow the dice token inside the same notation.
+-- Modifiers that may follow the dice token inside the same notation. A
+-- compare point is a pool only when the line writes a total; without one it
+-- is a core comparison that drives the verdict.
 local SUFFIX_PATTERNS = {
-	"^%s*[<>]=%s*%d+",
-	"^%s*!=%s*%d+",
-	"^%s*[<>]%s*%d+",
-	"^%s*!",
-	"^%s*[+-]%s*%d+",
-	"^%s*[kK][hHlL]?%d+",
-	"^%s*[dD][hHlL]%d+",
+	{ pattern = "^%s*[<>]=%s*%d+", compare = true },
+	{ pattern = "^%s*!=%s*%d+" },
+	{ pattern = "^%s*[<>]%s*%d+", compare = true },
+	{ pattern = "^%s*!" },
+	{ pattern = "^%s*[+-]%s*%d+" },
+	{ pattern = "^%s*[kK][hHlL]?%d+" },
+	{ pattern = "^%s*[dD][hHlL]%d+" },
 }
 
 -- ---------------------------------------------------------------------------
@@ -159,12 +162,15 @@ end
 --- Read the modifiers that follow the dice token.
 --- @param text string
 --- @param last number Position of the end of the dice token
+--- @param exclude_compare boolean Whether to leave a compare point out
 --- @return number end_pos Position of the end of the notation
-local function read_suffix(text, last)
-	for _, pattern in ipairs(SUFFIX_PATTERNS) do
-		local matched = text:match(pattern, last + 1)
-		if matched then
-			return last + #matched
+local function read_suffix(text, last, exclude_compare)
+	for _, entry in ipairs(SUFFIX_PATTERNS) do
+		if not (exclude_compare and entry.compare) then
+			local matched = text:match(entry.pattern, last + 1)
+			if matched then
+				return last + #matched
+			end
 		end
 	end
 	return last
@@ -431,14 +437,15 @@ end
 --- @param text string
 --- @param out table Component table being filled
 --- @param base number Offset of the text in the original line
+--- @param has_total boolean Whether the line writes a total
 --- @return string|nil rest Text that follows the expression
-local function read_expression(text, out, base)
+local function read_expression(text, out, base, has_total)
 	local first, last = find_dice_token(text)
 	if not first then
 		return nil
 	end
 
-	local notation_end = read_suffix(text, last)
+	local notation_end = read_suffix(text, last, not has_total)
 	out.notation = trim(text:sub(first, notation_end))
 	out.expr_span = build_span(text, first, notation_end, base)
 
@@ -535,7 +542,7 @@ local function read_body(body, out, base)
 		return nil
 	end
 
-	local rest = read_expression(left, out, base)
+	local rest = read_expression(left, out, base, after_equals ~= nil)
 	if rest then
 		read_after_total(rest, out)
 		return nil

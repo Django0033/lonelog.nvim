@@ -1232,6 +1232,7 @@ Lonelog is a structured markdown notation for solo RPG session logs
   d: Sigilo d6=5 vs ND 4 -> Exito
   d: Peligro d6+2=6 vs 4,8 -> Impacto Debil
   d: Sigilo d6+2=5 >= 4 -> Exito
+  d: Sigilo d6 >= 4
 <
 
   Rolling a line~
@@ -1239,11 +1240,17 @@ Lonelog is a structured markdown notation for solo RPG session logs
   (and refreshes the breakdown when present). The label, context, target
   and result stay byte for byte what you wrote.
 
+  A comparison without a written total (`d: Sigilo d6 >= 4`) is rolled,
+  compared and completed: the total is written and `-> Success` or
+  `-> Fail` is appended. A written total keeps the pool behaviour
+  (`5d6>=5 = 3`), and `vs N` never adds a verdict.
+
   A verdict is rewritten only when the line derives it: a comparison
-  (`>=`, `≥`, `<`) plus a judgment token (`S` / `F`, `Success` / `Fail`,
-  `Éxito` / `Fallo`) is corrected to match the new total, keeping your
-  language and abbreviation. Free text like `-> Impacto` is never
-  rewritten, and a `vs` target never derives a verdict.
+  (`>=`, `>`, `<`, `<=`) plus a judgment token (`S` / `F`,
+  `Success` / `Fail`, `Éxito` / `Fallo`) is corrected to match the new
+  total, keeping your language and abbreviation. Free text like
+  `-> Impacto` is never rewritten, and a `vs` target never derives a
+  verdict.
 
 6.7 Inline tables                                    *lonelog-notation-tables*
 >

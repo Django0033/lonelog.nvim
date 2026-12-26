@@ -31,7 +31,11 @@ end
 --- @param comparison table|nil
 --- @return boolean
 function M.derives(comparison)
-	return comparison ~= nil and (comparison.op == ">=" or comparison.op == "<")
+	if comparison == nil then
+		return false
+	end
+	local op = comparison.op
+	return op == ">=" or op == ">" or op == "<" or op == "<="
 end
 
 --- Evaluate a comparison against a total.
@@ -43,9 +47,17 @@ function M.evaluate(comparison, total)
 		-- The total reaches the target.
 		return total >= comparison.value
 	end
+	if comparison.op == ">" then
+		-- The total strictly exceeds the target.
+		return total > comparison.value
+	end
 	if comparison.op == "<" then
 		-- The comparison states that the total fell short of the target.
 		return not (total < comparison.value)
+	end
+	if comparison.op == "<=" then
+		-- The comparison states that a total at or below the target falls short.
+		return not (total <= comparison.value)
 	end
 	return false
 end
