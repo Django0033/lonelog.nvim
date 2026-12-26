@@ -34,16 +34,46 @@ function M.insert_scene_marker()
 end
 
 function M.do_insert_progress(type_key, name, max_default, label)
+	local progress = require("lonelog.commands.progress")
+	if not name then
+		local tag = progress.tag_at_cursor(type_key)
+		if tag then
+			name = tag.name
+		end
+	end
+
+	if type_key:upper() == "TIMER" then
+		local default_initial = max_default or 3
+		if name then
+			if progress.check_needs_insert("TIMER", name) then
+				vim.ui.input({ prompt = "Initial value (default " .. default_initial .. "): " }, function(v)
+					if v == nil then
+						return
+					end
+					local initial = tonumber(v) or default_initial
+					progress.insert_timer(name, initial)
+				end)
+			else
+				progress.increment_progress(type_key, name, default_initial)
+			end
+		else
+			vim.ui.input({ prompt = label .. " name: " }, function(n)
+				if n and n ~= "" then
+					M.do_insert_progress(type_key, n, default_initial, label)
+				end
+			end)
+		end
+		return
+	end
+
 	if name then
-		if type_key:upper() ~= "TIMER"
-			and require("lonelog.commands.progress").check_needs_insert(type_key, name)
-		then
+		if progress.check_needs_insert(type_key, name) then
 			vim.ui.input({ prompt = "Max progress (default " .. max_default .. "): " }, function(m)
 				local max_val = tonumber(m) or max_default
-				require("lonelog.commands.progress").increment_progress(type_key, name, max_val)
+				progress.increment_progress(type_key, name, max_val)
 			end)
 		else
-			require("lonelog.commands.progress").increment_progress(type_key, name, max_default)
+			progress.increment_progress(type_key, name, max_default)
 		end
 	else
 		vim.ui.input({ prompt = label .. " name: " }, function(n)

@@ -329,6 +329,173 @@ do
 end
 
 print()
+print("=== find_progress_tag_at_cursor ===")
+print()
+
+do
+  local lines = { "[N:Jonah] [Clock:Sospecha 0/5] tail" }
+  test("finds a clock tag under the cursor column", function()
+    local tag = progress.find_progress_tag_at_cursor("E", lines, 1, 11)
+    assert_eq(tag and tag.type, "CLOCK")
+    assert_eq(tag and tag.name, "Sospecha")
+  end)
+  test("ignores a non-progress tag under the cursor", function()
+    assert_nil(progress.find_progress_tag_at_cursor("E", lines, 1, 3))
+  end)
+  test("uses the only progress tag on the line when the cursor is outside tags", function()
+    local tag = progress.find_progress_tag_at_cursor("CLOCK", lines, 1, #lines[1] + 1)
+    assert_eq(tag and tag.name, "Sospecha")
+  end)
+end
+
+do
+  local lines = { "[Clock:A 0/5] [Timer:B 3]" }
+  test("picks the tag under the cursor among several progress tags", function()
+    local tag = progress.find_progress_tag_at_cursor("TIMER", lines, 1, 17)
+    assert_eq(tag and tag.type, "TIMER")
+    assert_eq(tag and tag.name, "B")
+  end)
+  test("does not match a progress tag of another type", function()
+    assert_nil(progress.find_progress_tag_at_cursor("TRACK", lines, 1, 5))
+  end)
+end
+
+do
+  test("timer fresh tag uses the initial value", function()
+    assert_eq(progress.insert_fresh_tag("TIMER", "Dawn", nil, 3), "[Timer:Dawn 3]")
+  end)
+  test("timer fresh tag keeps the zero default when no initial value is given", function()
+    assert_eq(progress.insert_fresh_tag("TIMER", "Dawn", nil), "[Timer:Dawn 0]")
+  end)
+end
+
+print()
+print("=== do_insert_progress cursor detection ===")
+print()
+
+local helpers = require("lonelog.plugin.helpers")
+
+do
+  local old_vim = _G.vim
+  local saved = {
+    tag_at_cursor = progress.tag_at_cursor,
+    check_needs_insert = progress.check_needs_insert,
+    increment_progress = progress.increment_progress,
+    insert_timer = progress.insert_timer,
+  }
+  local function restore()
+    _G.vim = old_vim
+    progress.tag_at_cursor = saved.tag_at_cursor
+    progress.check_needs_insert = saved.check_needs_insert
+    progress.increment_progress = saved.increment_progress
+    progress.insert_timer = saved.insert_timer
+  end
+  local function mock_vim(queue)
+    local inputs = {}
+    _G.vim = {
+      ui = {
+        input = function(opts, cb)
+          table.insert(inputs, opts.prompt)
+          local value = table.remove(queue, 1)
+          if value ~= nil then cb(value) end
+        end,
+      },
+      notify = function() end,
+      log = { levels = { INFO = 1, WARN = 2 } },
+    }
+    return inputs
+  end
+
+  test("lpc increments the clock under the cursor without prompting for a name", function()
+    local inputs = mock_vim({})
+    local called
+    progress.tag_at_cursor = function(type_key)
+      assert_eq(type_key, "E")
+      return { type = "CLOCK", name = "Sospecha" }
+    end
+    progress.check_needs_insert = function() return false end
+    progress.increment_progress = function(type_key, name, max_default)
+      called = { type_key = type_key, name = name, max_default = max_default }
+    end
+    helpers.do_insert_progress("E", nil, 5, "Clock")
+    restore()
+    assert_eq(#inputs, 0)
+    assert_eq(called.name, "Sospecha")
+    assert_eq(called.type_key, "E")
+    assert_eq(called.max_default, 5)
+  end)
+
+  test("lpi decrements the timer under the cursor without prompting", function()
+    local inputs = mock_vim({})
+    local called
+    progress.tag_at_cursor = function()
+      return { type = "TIMER", name = "Dawn" }
+    end
+    progress.check_needs_insert = function() return false end
+    progress.increment_progress = function(type_key, name, max_default)
+      called = { type_key = type_key, name = name, max_default = max_default }
+    end
+    helpers.do_insert_progress("TIMER", nil, 3, "Timer")
+    restore()
+    assert_eq(#inputs, 0)
+    assert_eq(called.type_key, "TIMER")
+    assert_eq(called.name, "Dawn")
+  end)
+
+  test("a fresh lpi asks for the initial value with default 3 and inserts it", function()
+    local queue = { "Dawn", "" }
+    local inputs = mock_vim(queue)
+    local called
+    progress.tag_at_cursor = function() return nil end
+    progress.check_needs_insert = function() return true end
+    progress.insert_timer = function(name, initial)
+      called = { name = name, initial = initial }
+    end
+    helpers.do_insert_progress("TIMER", nil, 3, "Timer")
+    restore()
+    assert_eq(#inputs, 2)
+    assert_match(inputs[1], "Timer name")
+    assert_match(inputs[2], "Initial value %(default 3%)")
+    assert_eq(called.name, "Dawn")
+    assert_eq(called.initial, 3)
+  end)
+
+  test("a fresh lpi with an explicit value inserts that value", function()
+    local queue = { "5" }
+    local inputs = mock_vim(queue)
+    local called
+    progress.tag_at_cursor = function() return nil end
+    progress.check_needs_insert = function() return true end
+    progress.insert_timer = function(name, initial)
+      called = { name = name, initial = initial }
+    end
+    helpers.do_insert_progress("TIMER", "Dawn", 3, "Timer")
+    restore()
+    assert_eq(#inputs, 1)
+    assert_match(inputs[1], "Initial value %(default 3%)")
+    assert_eq(called.name, "Dawn")
+    assert_eq(called.initial, 5)
+  end)
+
+  test("without a cursor tag the name prompt still appears", function()
+    local queue = { "New", "6" }
+    local inputs = mock_vim(queue)
+    local called
+    progress.tag_at_cursor = function() return nil end
+    progress.check_needs_insert = function() return true end
+    progress.increment_progress = function(type_key, name, max_default)
+      called = { type_key = type_key, name = name, max_default = max_default }
+    end
+    helpers.do_insert_progress("E", nil, 5, "Clock")
+    restore()
+    assert_eq(#inputs, 2)
+    assert_match(inputs[1], "Clock name")
+    assert_eq(called.name, "New")
+    assert_eq(called.max_default, 6)
+  end)
+end
+
+print()
 print("=" .. string.rep("=", 60))
 print(string.format("RESULTS: %d passed, %d failed", passed, failed))
 print("=" .. string.rep("=", 60))

@@ -47,7 +47,7 @@ as you wrote them.
 
 **Scene navigation** — Navigate main scenes, flashbacks, sub-scenes, and thread scenes. Auto-numbering for scene markers.
 
-**Progress elements** — Insert and increment clocks (`[Clock:Name 0/5]`), tracks (`[Track:Name 0/5]`), and timers (`[Timer:Name 0]`) with smart auto-increment.
+**Progress elements** — Insert and increment clocks (`[Clock:Name 0/5]`), tracks (`[Track:Name 0/5]`), and timers (`[Timer:Name 3]`) with smart auto-increment. Progress commands act on the tag under the cursor, and a fresh timer asks for its initial value (default 3).
 
 **Element state** — Every tag accumulates over the ones before it: values, categories, numeric fields, counts and counters are resolved into the current state of each element.
 
@@ -119,7 +119,7 @@ Press `<leader>` followed by these keys:
 |-----|---------|--------|
 | `<leader>lpc` | Clock | `[Clock:Name 0/5]` |
 | `<leader>lpt` | Track | `[Track:Name 0/5]` |
-| `<leader>lpi` | Timer | `[Timer:Name 0]` |
+| `<leader>lpi` | Timer | `[Timer:Name 3]` |
 
 ### Session summary
 

@@ -455,21 +455,31 @@ Config key: highlight~
   :LonelogInsertTrack [name]
   :LonelogInsertTimer [name]
 <
-  Smart insert or increment of progress elements (clocks, tracks, timers).
+  Smart insert, increment or decrement of progress elements (clocks, tracks,
+  timers).
 
-  Interactive mode (no args):~
+  Cursor tag detection:~
+    When the cursor is on a progress tag of the command's type, its name is
+    used directly and the name prompt is skipped. If the cursor is outside
+    any tag, the name prompt still appears.
+
+  Interactive mode (no args, no tag under the cursor):~
     Prompts for the element name, then for max value (default 5) if the tag
     does not exist or is already complete. If the tag exists and is still
     in progress, increments directly without prompting for max.
 
   Direct mode (with args):~
     Uses the name from args, then prompts for max only if a fresh insert is
-    needed. Timers never prompt for max (they have no max value).
+    needed.
+
+  Fresh timers:~
+    A fresh timer (no timer exists, or it is complete) asks for an initial
+    value with default 3 and inserts [Timer:Name N].
 
   Behaviour by element:
     Clock   - [Clock:Name 0/5]  Increments +1 towards max
     Track   - [Track:Name 0/5]  Increments +1 towards max
-    Timer   - [Timer:Name 0]    Decrements -1 towards 0
+    Timer   - [Timer:Name 3]    Decrements -1 towards 0
 
   The current value comes from the resolved state of the element, so
   relative counters work as well. If the tag is found and incomplete, its

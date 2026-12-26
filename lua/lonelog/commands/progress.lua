@@ -254,10 +254,59 @@ function M.increment_in_lines(lines, type_key, name, max_default)
   return result
 end
 
-function M.insert_fresh_tag(type_key, name, max_default)
+-- A progress tag the cursor row/column points at. The column is zero-based,
+-- like vim.api.nvim_win_get_cursor. When the cursor is outside any tag, a
+-- single progress tag on the line still counts.
+function M.find_progress_tag_at_cursor(type_key, lines, row, col)
+  local line = lines[row]
+  if not line then
+    return nil
+  end
+  local wanted = resolver_type_key(type_key)
+  local tags_mod = require("lonelog.parsers.tags")
+  local candidates = {}
+  local inside_any_tag = false
+
+  local init = 1
+  while true do
+    local from, to = line:find("%[[%#]?%w+:%s*[^%]]+%]", init)
+    if not from then
+      break
+    end
+    init = to + 1
+    local raw = line:sub(from, to)
+    local parsed = tags_mod.parse_tag(raw, row)
+    if parsed then
+      local cursor_inside = col >= from - 1 and col <= to - 1
+      if cursor_inside then
+        inside_any_tag = true
+      end
+      if resolver_type_key(parsed.type) == wanted then
+        if cursor_inside then
+          return parsed
+        end
+        table.insert(candidates, parsed)
+      end
+    end
+  end
+
+  if not inside_any_tag and #candidates == 1 then
+    return candidates[1]
+  end
+  return nil
+end
+
+function M.tag_at_cursor(type_key)
+  local bufnr = vim.api.nvim_get_current_buf()
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  return M.find_progress_tag_at_cursor(type_key, lines, cursor[1], cursor[2])
+end
+
+function M.insert_fresh_tag(type_key, name, max_default, initial_value)
   local upper = type_key:upper()
   if upper == "TIMER" then
-    return "[Timer:" .. name .. " 0]"
+    return "[Timer:" .. name .. " " .. tostring(initial_value or 0) .. "]"
   end
   if upper == "E" or upper == "CLOCK" then
     return "[Clock:" .. name .. " 0/" .. (max_default or 5) .. "]"
@@ -273,6 +322,23 @@ function M.check_needs_insert(type_key, name)
     return true
   end
   return M.is_complete(tostring(state.type):upper(), state.counter.current, state.counter.max)
+end
+
+function M.insert_timer(name, initial_value)
+  local bufnr = vim.api.nvim_get_current_buf()
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  local cursor_line = cursor[1]
+  local tag = M.insert_fresh_tag("TIMER", name, nil, initial_value)
+  vim.api.nvim_buf_set_lines(bufnr, cursor_line, cursor_line, false, { tag, "" })
+  vim.api.nvim_win_set_cursor(0, { cursor_line + 1, #tag - 2 })
+  vim.notify("lonelog: Inserted fresh TIMER", vim.log.levels.INFO)
+  return {
+    action = "insert_fresh",
+    type_key = "TIMER",
+    name = name,
+    initial = initial_value,
+    line = tag,
+  }
 end
 
 function M.increment_progress(type_key, name, max_default)

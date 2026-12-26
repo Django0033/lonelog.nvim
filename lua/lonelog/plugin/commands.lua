@@ -125,7 +125,7 @@ local function register_commands()
 	end, { nargs = "?", desc = "Insert or increment progress track" })
 
 	vim.api.nvim_create_user_command("LonelogInsertTimer", function(o)
-		h.do_insert_progress("TIMER", o.args ~= "" and o.args or nil, 5, "Timer")
+		h.do_insert_progress("TIMER", o.args ~= "" and o.args or nil, 3, "Timer")
 	end, { nargs = "?", desc = "Insert or decrement timer" })
 
 	-- Scene marker
