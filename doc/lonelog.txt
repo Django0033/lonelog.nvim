@@ -984,7 +984,7 @@ Insert mode keymaps~
 
 Floating window keymaps (when a result float is focused)~
   Key         Action ~
-  q           Close floating window
+  q / <Esc>   Close floating window
   y / Y       Copy result to system clipboard (+ register)
   <CR>        Copy and paste into target .md buffer (only in .md files)
 
@@ -1374,8 +1374,9 @@ Values~
 
 Dice and oracle results are displayed in a floating window.
 
-Actions when focused~
-  q          - Close the window
+Actions when focused~ (the window is read-only; content is shown in a
+single-line key hint at the bottom)
+  q / <Esc>  - Close the window
   y / Y      - Copy content to system clipboard
   <CR>       - Copy and paste into the target .md buffer
                (only works in markdown files)

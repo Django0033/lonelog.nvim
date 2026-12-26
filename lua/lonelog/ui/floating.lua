@@ -24,10 +24,11 @@ function M.show_colored_result(title, lines, opts)
 		end
 	end
 	table.insert(content, "")
-	table.insert(content, "  Press 'q' to close | 'y' to copy")
+	local footer = "  Press 'q' or <Esc> to close | 'y' to copy"
 	if M.can_insert_here() then
-		table.insert(content, "  Press <CR> to insert")
+		footer = footer .. " | <CR> to insert"
 	end
+	table.insert(content, footer)
 	local buf = M.open(content, {
 		title = title or "Result",
 		insert_content = opts.insert_content or vim.deepcopy(lines),
@@ -149,6 +150,11 @@ function M.open(content, opts)
 	local win_w, win_h = vim.o.columns, vim.o.lines
 	local buf = vim.api.nvim_create_buf(false, true)
 	vim.api.nvim_buf_set_lines(buf, 0, -1, false, content)
+	vim.api.nvim_buf_set_option(buf, "buftype", "nofile")
+	vim.api.nvim_buf_set_option(buf, "swapfile", false)
+	vim.api.nvim_buf_set_option(buf, "modifiable", false)
+	vim.api.nvim_buf_set_option(buf, "readonly", true)
+	vim.api.nvim_buf_set_option(buf, "bufhidden", "wipe")
 	local win = vim.api.nvim_open_win(buf, true, {
 		relative = "editor",
 		width = math.floor(win_w * cfg.width),
@@ -166,6 +172,7 @@ function M.open(content, opts)
 		window_content[win] = opts.insert_content
 	end
 	vim.keymap.set("n", "q", function() M.close(win) end, { buffer = buf, nowait = true, silent = true })
+	vim.keymap.set("n", "<Esc>", function() M.close(win) end, { buffer = buf, nowait = true, silent = true })
 	vim.keymap.set("n", "y", function() M.copy_result(win) end, { buffer = buf, nowait = true, silent = true })
 	vim.keymap.set("n", "Y", function() M.copy_result(win) end, { buffer = buf, nowait = true, silent = true })
 	if opts.insert_content then
