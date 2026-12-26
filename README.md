@@ -330,6 +330,8 @@ Two things make up a Lonelog log: **dice lines** (`d:`) and **tags** (`[Type:…
 > but 13".
 
 A rolled expression is displayed as `<expression>[<breakdown>] = <total>`.
+The dice appear in the order they were rolled, and a die that exploded is
+marked with a trailing `!` (e.g. `2d6![6!, 2, 4] = 12`). Keep/drop still sorts the kept dice in ascending order.
 
 ### The dice line
 

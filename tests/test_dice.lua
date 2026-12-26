@@ -693,6 +693,83 @@ check("display: no display carries a Success/Fail verdict", function()
 end)
 
 print()
+print("--- Exploding Order and Display Tests ---")
+
+-- Run a roll with a scripted sequence of die faces, restoring math.random.
+local function with_faces(faces, fn)
+  local saved_random = math.random
+  local index = 0
+  math.random = function()
+    index = index + 1
+    return faces[index]
+  end
+  local ok, result, err = pcall(fn)
+  math.random = saved_random
+  if not ok then
+    error(result, 0)
+  end
+  return result, err
+end
+
+check("exploding: 2d6! keeps roll order and marks the exploded die", function()
+  local result, err = with_faces({ 6, 2, 4 }, function()
+    return dice.roll("2d6!")
+  end)
+  assert(result, err)
+  assert(result.display == "2d6![6!, 2, 4] = 12",
+    "unexpected display: " .. tostring(result.display))
+  assert(table.concat(result.rolls, ",") == "6,2,4",
+    "unexpected kept order: " .. table.concat(result.rolls, ","))
+end)
+
+check("exploding: each explosion in the chain is marked", function()
+  local result, err = with_faces({ 6, 6, 1, 3 }, function()
+    return dice.roll("2d6!")
+  end)
+  assert(result, err)
+  assert(result.display == "2d6![6!, 6!, 1, 3] = 16",
+    "unexpected display: " .. tostring(result.display))
+end)
+
+check("exploding: non-exploding dice in the same roll stay unmarked", function()
+  local result, err = with_faces({ 2, 4 }, function()
+    return dice.roll("2d6!")
+  end)
+  assert(result, err)
+  assert(result.display == "2d6![2, 4] = 6",
+    "unexpected display: " .. tostring(result.display))
+  assert(not result.display:find("!", 1, true) or result.display:find("2d6!", 1, true),
+    "a die that did not explode was marked: " .. tostring(result.display))
+end)
+
+check("no keep/drop keeps the breakdown in roll order", function()
+  local result, err = with_faces({ 5, 2 }, function()
+    return dice.roll("2d6")
+  end)
+  assert(result, err)
+  assert(result.display == "2d6[5, 2] = 7",
+    "unexpected display: " .. tostring(result.display))
+end)
+
+check("keep/drop still sorts the dice", function()
+  local result, err = with_faces({ 3, 5, 1, 4 }, function()
+    return dice.roll("4d6dl1")
+  end)
+  assert(result, err)
+  assert(result.display == "4d6dl1[3, 4, 5] = 12",
+    "unexpected display: " .. tostring(result.display))
+end)
+
+check("keep/drop carries the explosion mark with its die", function()
+  local result, err = with_faces({ 6, 2, 5 }, function()
+    return dice.roll("2d6!kh1")
+  end)
+  assert(result, err)
+  assert(result.display == "2d6!kh1[6!] = 6",
+    "unexpected display: " .. tostring(result.display))
+end)
+
+print()
 print("--- Unsupported Construct Tests ---")
 local unsupported_cases = {
   { notation = "4d6r", expect = "unsupported dice modifier: r" },

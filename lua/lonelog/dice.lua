@@ -27,20 +27,40 @@ local function slice_list(list, first, last)
 	return out
 end
 
---- Return a sorted copy of `list`.
---- @param list table Array of values
+--- Return a sorted copy of a list of roll entries. Ties keep their roll order.
+--- @param list table Array of { value, exploded } entries
 --- @param desc? boolean Sort descending when true
 --- @return table New sorted array
-local function sorted_copy(list, desc)
-	local copy = {}
-	for i, v in ipairs(list) do
-		copy[i] = v
+local function sorted_entries(list, desc)
+	local indexed = {}
+	for i, entry in ipairs(list) do
+		indexed[i] = { entry = entry, index = i }
 	end
-	table.sort(copy, function(a, b)
-		if desc then return a > b end
-		return a < b
+	table.sort(indexed, function(a, b)
+		if a.entry.value == b.entry.value then
+			return a.index < b.index
+		end
+		if desc then
+			return a.entry.value > b.entry.value
+		end
+		return a.entry.value < b.entry.value
 	end)
-	return copy
+	local out = {}
+	for i, item in ipairs(indexed) do
+		out[i] = item.entry
+	end
+	return out
+end
+
+--- Return the numeric values of a list of roll entries.
+--- @param list table Array of { value, exploded } entries
+--- @return table New array of numbers
+local function entry_values(list)
+	local out = {}
+	for i, entry in ipairs(list) do
+		out[i] = entry.value
+	end
+	return out
 end
 
 -- Faces of a Fudge die: dF.1 has four blanks, one + and one -;
@@ -273,51 +293,66 @@ local function should_explode(roll, sides, operator, target)
 	return roll == sides
 end
 
--- Roll a single die, handling exploding dice recursively
-local function roll_single(sides, exploding, exploded, operator, target)
-	exploded = exploded or {}
+-- Roll a single die, handling exploding dice recursively. Returns the chain
+-- in roll order, with each exploding die flagged so its display keeps the
+-- mark even after sorting.
+local function roll_single(sides, exploding, operator, target, depth)
+	depth = depth or 0
 	local roll = roll_die(sides)
-	table.insert(exploded, roll)
+	local entry = { value = roll, exploded = false }
 	-- If exploding and rolled max, roll again (max 100 rolls to prevent infinite loops)
-	if exploding and #exploded < 100 and should_explode(roll, sides, operator, target) then
-		return roll_single(sides, exploding, exploded, operator, target)
+	if exploding and depth < 99 and should_explode(roll, sides, operator, target) then
+		entry.exploded = true
+		local entries = { entry }
+		for _, child in ipairs(roll_single(sides, exploding, operator, target, depth + 1)) do
+			table.insert(entries, child)
+		end
+		return entries
 	end
-	return exploded
+	return { entry }
 end
 
 --- Apply the keep/drop modifiers to the rolled dice.
---- @param all_rolls table All the rolled dice
+--- Without keep/drop the roll order is preserved; with keep/drop the kept
+--- dice are returned sorted ascending.
+--- @param all_rolls table All rolled entry tables
 --- @param p table Parse result
---- @return table Kept dice (ascending), table Dropped dice
+--- @return table Kept entries, table Dropped entries
 local function apply_keep_drop(all_rolls, p)
+	local has_modifier = p.keep_highest > 0 or p.keep_lowest > 0
+		or p.drop_lowest > 0 or p.drop_highest > 0
+	if not has_modifier then
+		return all_rolls, {}
+	end
+
 	local kept = all_rolls
 	local dropped = {}
 
 	if p.keep_highest > 0 then
-		local sorted = sorted_copy(all_rolls, true)
+		local sorted = sorted_entries(all_rolls, true)
 		kept = slice_list(sorted, 1, p.keep_highest)
 		dropped = slice_list(sorted, p.keep_highest + 1, #sorted)
 	elseif p.keep_lowest > 0 then
-		local sorted = sorted_copy(all_rolls, false)
+		local sorted = sorted_entries(all_rolls, false)
 		kept = slice_list(sorted, 1, p.keep_lowest)
 		dropped = slice_list(sorted, p.keep_lowest + 1, #sorted)
 	end
 
 	if p.drop_lowest > 0 and #kept > 0 then
-		local sorted = sorted_copy(kept, false)
+		local sorted = sorted_entries(kept, false)
 		local n = math.min(p.drop_lowest, #kept)
 		dropped = slice_list(sorted, 1, n)
 		kept = slice_list(sorted, n + 1, #sorted)
 	end
 
 	if p.drop_highest > 0 and #kept > 0 then
-		local sorted = sorted_copy(kept, false)
+		local sorted = sorted_entries(kept, false)
 		local n = math.min(p.drop_highest, #kept)
 		dropped = slice_list(sorted, #sorted - n + 1, #sorted)
 		kept = slice_list(sorted, 1, #sorted - n)
 	end
 
-	return sorted_copy(kept, false), dropped
+	return sorted_entries(kept, false), dropped
 end
 
 --- Count the dice that meet a pool target.
@@ -396,10 +431,29 @@ end
 --- @param kept table Dice counted in the total
 --- @param total number Total of the roll
 --- @return string
+--- Format one entry of a roll breakdown. A roll entry marks the dice that
+--- exploded with a trailing "!"; plain values (Fate faces) print as-is.
+--- @param entry table|string|number
+--- @return string
+local function format_entry(entry)
+	if type(entry) == "table" then
+		local text = tostring(entry.value)
+		if entry.exploded then
+			text = text .. "!"
+		end
+		return text
+	end
+	return tostring(entry)
+end
+
 local function build_display(p, kept, total)
 	local display = notation_string(p)
 	if #kept > 0 then
-		display = display .. "[" .. table.concat(kept, ", ") .. "]"
+		local parts = {}
+		for i, entry in ipairs(kept) do
+			parts[i] = format_entry(entry)
+		end
+		display = display .. "[" .. table.concat(parts, ", ") .. "]"
 	end
 	return display .. " = " .. tostring(total)
 end
@@ -465,18 +519,21 @@ function M.roll(notation)
 	end
 
 	-- Roll all dice (each die may produce multiple rolls if exploding)
-	local all_rolls = {}
+	local all_entries = {}
 	for i = 1, parsed.count do
-		for _, r in ipairs(roll_single(parsed.sides, parsed.exploding, {}, parsed.explode_operator, parsed.explode_target)) do
-			table.insert(all_rolls, r)
+		for _, entry in ipairs(roll_single(parsed.sides, parsed.exploding, parsed.explode_operator, parsed.explode_target)) do
+			table.insert(all_entries, entry)
 		end
 	end
 
 	-- Apply the keep/drop modifiers: only the kept dice are counted
-	local kept, dropped = apply_keep_drop(all_rolls, parsed)
+	local kept_entries, dropped_entries = apply_keep_drop(all_entries, parsed)
+	local kept = entry_values(kept_entries)
+	local dropped = entry_values(dropped_entries)
+	local all_rolls = entry_values(all_entries)
 
 	local total = calc_total(kept, parsed.modifier, parsed.target, parsed.target_mode, parsed.operator)
-	local display = build_display(parsed, kept, total)
+	local display = build_display(parsed, kept_entries, total)
 	return {
 		original = notation,
 		count = parsed.count,

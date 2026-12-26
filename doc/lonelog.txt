@@ -1203,7 +1203,12 @@ Lonelog is a structured markdown notation for solo RPG session logs
 >
   2d6+3[4, 2] = 9
   5d6 >= 5[2, 4, 5, 5, 6] = 3
+  2d6![6!, 2, 4] = 12
 <
+  Dice appear in the order they were rolled. A die that exploded is
+  marked with a trailing `!`. Keep/drop still sorts the kept dice in
+  ascending order.
+
   Constructs outside the supported subset (cs, cf, r, u, s, {...},
   //descriptions, min{n}, max{n}) return an explicit error.
   Safety limits (configurable): max 100 dice, max 1000 sides.
