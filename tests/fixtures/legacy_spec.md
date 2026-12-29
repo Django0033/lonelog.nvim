@@ -99,6 +99,9 @@ expect: now
 category: prose
 input: (reminder: …)
 meta_notes.0.content: reminder: …
+meta_notes.0.label: reminder
+meta_notes.0.normalized_label: todo
+meta_notes.0.text: …
 
 ### legacy-line-meta-todo
 source: Appendix E, line forms table, row 8 ((todo: …))
@@ -106,6 +109,9 @@ expect: now
 category: prose
 input: (todo: …)
 meta_notes.0.content: todo: …
+meta_notes.0.label: todo
+meta_notes.0.normalized_label: todo
+meta_notes.0.text: …
 
 ### legacy-line-meta-house
 source: Appendix E, line forms table, row 8 ((house: …))
@@ -113,6 +119,19 @@ expect: now
 category: prose
 input: (house: …)
 meta_notes.0.content: house: …
+meta_notes.0.label: house
+meta_notes.0.normalized_label: house
+meta_notes.0.text: …
+
+### legacy-line-meta-house-rule
+source: Appendix E, line forms table, row 8 (house rule: …)
+expect: now
+category: prose
+input: (house rule: …)
+meta_notes.0.content: house rule: …
+meta_notes.0.label: house rule
+meta_notes.0.normalized_label: house
+meta_notes.0.text: …
 
 ## Appendix E — deprecated tag forms
 

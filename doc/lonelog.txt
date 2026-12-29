@@ -620,10 +620,17 @@ Config key: highlight~
   reminders, or clarifications. Use them sparingly — the game is the
   thing, and meta notes are just occasional margin comments.
 
+  The format is (label: text); bare parentheses (text) also read as a
+  meta note without a label. Labels are free lowercase words; suggested
+  labels include note, house, ruling, interp, retcon, todo, question,
+  reflection, source, and break. Old logs use reminder: and house rule:,
+  read as todo: and house: respectively.
+
   Both English and Spanish prefixes are supported:
 >
   (note: testing alternate stealth rule)
   (nota: esta escena se sintió tensa)
+  (house rule: advantage on familiar terrain)
 <
 
 4.13 Multi-line tags                                        *:LonelogMultiTag*

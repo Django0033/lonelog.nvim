@@ -796,6 +796,9 @@ expect: now
 category: prose
 input: (note: el faro está apagado)
 meta_notes.0.content: note: el faro está apagado
+meta_notes.0.label: note
+meta_notes.0.normalized_label: note
+meta_notes.0.text: el faro está apagado
 
 ### prose-meta-house
 source: core §Narrativa y meta (meta notes)
@@ -803,6 +806,9 @@ expect: now
 category: prose
 input: (house: las trampas se rompen al segundo uso)
 meta_notes.0.content: house: las trampas se rompen al segundo uso
+meta_notes.0.label: house
+meta_notes.0.normalized_label: house
+meta_notes.0.text: las trampas se rompen al segundo uso
 
 ### prose-meta-retcon
 source: core §Narrativa y meta (retcon)
@@ -810,6 +816,9 @@ expect: now
 category: prose
 input: (retcon: olvidé el +1 por cobertura — en realidad 4 vs ND 4, Éxito)
 meta_notes.0.content: retcon: olvidé el +1 por cobertura — en realidad 4 vs ND 4, Éxito
+meta_notes.0.label: retcon
+meta_notes.0.normalized_label: retcon
+meta_notes.0.text: olvidé el +1 por cobertura — en realidad 4 vs ND 4, Éxito
 
 ### prose-retcon-roll-line
 source: core §Narrativa y meta (retcon)

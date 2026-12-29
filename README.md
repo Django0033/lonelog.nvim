@@ -417,6 +417,16 @@ Action lines recognize the actor forms:
 | `@(Elara > Jonah) Elara steadies the rope` | Lead/assist: Elara helps, Jonah rolls |
 | `@(Elara+Jonah) Force the door` | Joint action by both actors |
 
+### Meta notes
+
+A meta note is an out-of-character aside: `(label: text)`. The label is a free lowercase word — suggested labels include `note`, `house`, `ruling`, `interp`, `retcon`, `todo`, `question`, `reflection`, `source`, and `break`. Bare parentheses `(text)` are also a meta note. Legacy `reminder:` and `house rule:` read as `todo:` and `house:`.
+
+```markdown
+(note: testing alternate stealth rule)
+(retcon: forgot +1 from cover — actually 4 vs TN 4, Success)
+(house rule: advantage on familiar terrain)
+```
+
 ### Tags
 
 A tag is `[Type:Name|value|value…]`. The **name is mandatory**; the values are
