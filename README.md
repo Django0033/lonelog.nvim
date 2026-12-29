@@ -45,7 +45,7 @@ as you wrote them.
 
 **Tag navigation** — Browse tags by type (NPCs, locations, PCs, threads, foes, inventory, rooms) with search filtering in the native browser. Each entity appears once with its resolved state, and search matches any of its occurrences. Jump to its first line instantly.
 
-**Scene navigation** — Navigate main scenes, flashbacks, sub-scenes, and thread scenes. Auto-numbering for scene markers.
+**Scene navigation** — Navigate main scenes, flashbacks, sub-scenes, and thread scenes. Auto-numbering for scene markers, and storyline POV declarations (`@(Jordan)`) shown in the scene picker.
 
 **Progress elements** — Insert and increment clocks (`[Clock:Name 0/5]`), tracks (`[Track:Name 0/5]`), and timers (`[Timer:Name 3]`) with smart auto-increment. Progress commands act on the tag under the cursor, and a fresh timer asks for its initial value (default 3).
 
@@ -397,6 +397,25 @@ Compact and bare answers may use the response codes:
 | `Yx` | Exceptional yes | `Nx` | Exceptional no |
 
 The plugin parses question likelihoods, all three answer forms, and exposes the code meaning when an answer is a code (keeping the written answer intact).
+
+### Scenes and actors
+
+A storyline scene may declare its point-of-view character at the end of the line:
+
+```markdown
+T2-S1 *City archives* @(Jordan)
+```
+
+Inside that storyline, a bare `@` belongs to that POV character. The scene picker shows the POV next to the scene.
+
+Action lines recognize the actor forms:
+
+| Written | Meaning |
+|---------|---------|
+| `@ Pick the lock` | Primary PC |
+| `@(Elara) Covers the door` | Named actor |
+| `@(Elara > Jonah) Elara steadies the rope` | Lead/assist: Elara helps, Jonah rolls |
+| `@(Elara+Jonah) Force the door` | Joint action by both actors |
 
 ### Tags
 

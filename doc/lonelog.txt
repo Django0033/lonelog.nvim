@@ -1040,6 +1040,8 @@ Lonelog is a structured markdown notation for solo RPG session logs
 >
   @           - Action by main character
   @(Name)     - Action by named actor (NPC, ally, etc.)
+  @(A > B)    - Lead/assist: A helps, B makes the roll
+  @(A+B)      - Joint action by both actors
   ?           - Oracle question
   d:          - Dice roll / resolution
   ->          - Result (from oracle or dice)
@@ -1174,6 +1176,14 @@ Lonelog is a structured markdown notation for solo RPG session logs
     T1+T2-S5   - Merged thread scene
 
   Context is text enclosed in asterisks (*...*).
+
+  A storyline's first scene may declare its POV character at the end with
+  @(Name), for example:
+>
+    T2-S1 *Archivos de la ciudad* @(Jordan)
+<
+  Inside that storyline a bare @ belongs to that POV character. The scene
+  picker shows the POV next to the scene.
 
   When |lonelog-config| prompt_for_scene_context is enabled (default),
   pressing <leader>lm prompts for context. Leaving the prompt empty
