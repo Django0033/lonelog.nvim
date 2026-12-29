@@ -18,6 +18,9 @@ Entry format:
     input: <literal line or expression>
     <key>: <expected value>
 
+An entry may repeat its `input:` line to describe a sequence of lines applied in
+order; the adapter receives the lines as a list.
+
 ## Appendix E — deprecated line forms
 
 ### legacy-line-less-or-equal
@@ -115,7 +118,7 @@ meta_notes.0.content: house: …
 
 ### legacy-tag-count-in-name
 source: Appendix E, tag forms table, row 1 ([N:Bandits×6], conteo en el nombre)
-expect: later
+expect: now
 category: tag
 input: [N:Bandits×6]
 type: N
@@ -151,7 +154,7 @@ tags.0: Closed
 
 ### legacy-tag-inventory-arithmetic
 source: Appendix E, tag forms table, row 4 ([Inv:Torch-1], aritmética en el nombre)
-expect: later
+expect: now
 category: tag
 input: [Inv:Torch-1]
 type: INV
@@ -160,7 +163,7 @@ count: -1
 
 ### legacy-tag-wealth-arithmetic
 source: Appendix E, tag forms table, row 4 ([Wealth:Gold+15], aritmética en el nombre)
-expect: later
+expect: now
 category: tag
 input: [Wealth:Gold+15]
 type: WEALTH
@@ -169,7 +172,7 @@ value: +15
 
 ### legacy-tag-wealth-no-owner
 source: Appendix E, tag forms table, row 5 ([Wealth:Gold 45], sin nombre)
-expect: later
+expect: now
 category: tag
 input: [Wealth:Gold 45]
 type: WEALTH
@@ -178,7 +181,7 @@ value: 45
 
 ### legacy-tag-party-no-owner
 source: Appendix E, tag forms table, row 5 ([Party:Gold 150], sin nombre)
-expect: later
+expect: now
 category: tag
 input: [Party:Gold 150]
 type: PARTY
@@ -187,7 +190,7 @@ value: 150
 
 ### legacy-tag-positional-room
 source: Appendix E, tag forms table, row 6 ([R:3|cleared|library], posicional)
-expect: later
+expect: now
 category: tag
 input: [R:3|cleared|library]
 type: R

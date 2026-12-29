@@ -9,8 +9,8 @@
 --
 -- Categories and their owners:
 --   dice      -> lonelog.dice             (dice expression level)
---   dice-line -> lonelog.parsers.roll    (roll line level, parser pending)
---   tag       -> lonelog.parsers.tags
+--   dice-line -> lonelog.parsers.roll    (roll line level)
+--   tag       -> lonelog.parsers.tags    (plus parsed value/state fields)
 --   scene     -> lonelog.parsers.scenes
 --   table     -> lonelog.parsers.tables
 --   prose     -> lonelog.parsers.prose
@@ -141,12 +141,96 @@ local function run_dice_line(input)
 end
 
 --- Parse a tag line. The tag text is taken from the first bracketed group.
---- @param input string
+--- A table input is a sequence of tag lines applied in order.
+--- @param input string|string[]
 --- @return table
 local function run_tag(input)
-	local tags = require("lonelog.parsers.tags")
-	local raw = input:match("%[[^%]]*%]") or input
-	return tags.parse_tag(raw, 1) or {}
+	local tags_mod = require("lonelog.parsers.tags")
+	local state_mod = require("lonelog.parsers.tag_state")
+	local lines = type(input) == "table" and input or { input }
+
+	local parsed_tags = {}
+	for _, line in ipairs(lines) do
+		local raw = line:match("%[[^%]]*%]") or line
+		local tag = tags_mod.parse_tag(raw, 1)
+		if tag then
+			table.insert(parsed_tags, tag)
+		end
+	end
+
+	local tag = parsed_tags[#parsed_tags]
+	if not tag then
+		return {}
+	end
+
+	local states = state_mod.resolve(parsed_tags)
+	local type_key = tostring(tag.type or ""):upper()
+	local state
+	for _, candidate in ipairs(states) do
+		if tostring(candidate.type or ""):upper() == type_key
+			and tostring(candidate.name or "") == tostring(tag.name or "") then
+			state = candidate
+		end
+	end
+	state = state or {}
+
+	local result = {
+		type = type_key,
+		type_label = tag.type_label,
+		type_text = tag.type_text,
+		normalized_type = tag.normalized_type,
+		name = tag.name,
+		line = tag.line,
+		raw = tag.raw,
+		is_reference = tag.is_reference,
+		is_multiline = tag.is_multiline,
+		body = tag.body,
+		tags = {},
+		changes = {},
+		additions = {},
+		removals = {},
+		categories = state.categories or {},
+		stats = state.numerics or {},
+	}
+
+	-- A deprecated plain value read as a category is no longer a raw tag.
+	local category_raw = {}
+	for _, value in ipairs(tag.values or {}) do
+		if value.kind == "category" and value.deprecated then
+			category_raw[value.raw or ""] = true
+		elseif value.kind == "removal" and value.value then
+			table.insert(result.removals, value.value)
+		elseif value.kind == "replacement" and value.raw then
+			table.insert(result.changes, value.raw)
+		elseif value.kind == "plain_add" and value.value then
+			table.insert(result.additions, value.value)
+		end
+	end
+	for _, item in ipairs(tag.tags or {}) do
+		if not category_raw[item] then
+			table.insert(result.tags, item)
+		end
+	end
+
+	local value = (tag.values or {})[1]
+	if value then
+		if value.kind == "count_set" then
+			result.count = "×" .. tostring(value.amount)
+		elseif value.kind == "count_adjust" then
+			result.count = tostring(value.amount)
+		elseif value.kind == "numeric_adjust" then
+			local amount = value.amount or 0
+			result.value = (amount >= 0 and "+" or "") .. tostring(amount)
+		elseif value.kind == "numeric_set" then
+			result.value = tostring(value.amount)
+		end
+	end
+
+	if tag.counter and tag.counter.kind == "relative" then
+		result.adjustment = tag.counter.delta
+	end
+
+	return result
 end
 
 --- Parse a scene heading.
@@ -247,9 +331,15 @@ for _, path in ipairs(FIXTURES) do
 				diffs = { "unknown category: " .. tostring(entry.category) },
 			})
 		else
+			-- A repeated input: line describes a sequence. The adapter gets
+			-- the list of lines in order; single inputs stay a string.
+			local adapter_input = entry.input
+			if entry.inputs and #entry.inputs > 1 then
+				adapter_input = entry.inputs
+			end
 			-- The adapter is called first so that a missing parser is always
 			-- reported as PENDING, never as a failure.
-			local ok, parsed, note = pcall(adapter, entry.input)
+			local ok, parsed, note = pcall(adapter, adapter_input)
 			if not ok then
 				table.insert(results, {
 					id = entry.id,

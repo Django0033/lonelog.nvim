@@ -10,6 +10,10 @@
 --   input: <literal line or expression>
 --   <key>: <expected value>
 --
+-- An entry may repeat its `input:` line to describe a sequence of input
+-- lines (for example two tags of the same element). The adapter receives the
+-- list of lines in order instead of a single string.
+--
 -- Expected value conventions:
 --   * a list is written comma separated: "rolls: 4, 3"
 --   * "nil" means the component must be absent
@@ -190,7 +194,7 @@ function M.read_fixture(path)
 			if current then
 				table.insert(entries, current)
 			end
-			current = { id = id, expected = {} }
+			current = { id = id, expected = {}, inputs = {} }
 		elseif current then
 			if line:sub(1, 6) == "input:" then
 				local value = line:sub(7)
@@ -198,6 +202,7 @@ function M.read_fixture(path)
 					value = value:sub(2)
 				end
 				current.input = value
+				table.insert(current.inputs, value)
 			else
 				local key, value = line:match("^(.-):%s+(.*)$")
 				if key and not RESERVED_KEYS[key] then

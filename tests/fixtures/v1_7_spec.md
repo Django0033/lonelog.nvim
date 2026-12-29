@@ -8,6 +8,8 @@ Literal transcription of the examples published in the Lonelog specification:
 
 Every `input:` line below is copied verbatim from those documents, including the
 Spanish text. The metadata around it (ids, sources, expected keys) is English.
+An entry may repeat its `input:` line to describe a sequence of lines applied in
+order; the adapter receives the lines as a list.
 
 Entry format:
 
@@ -19,7 +21,7 @@ Entry format:
     <key>: <expected value>
 
 - `expect: now` — the current production code already satisfies the entry.
-- `expect: later` — a later slice of `lonelog-v1.7-roll-lines` implements it.
+- `expect: later` — a later phase of the v1.7 alignment implements it.
 - A list value is written comma separated: `rolls: 4, 3`.
 - `nil` means the component must be absent.
 - A leading `~` means the component must contain the rest of the value.
@@ -384,7 +386,7 @@ tags.0: captured
 
 ### tag-accumulate-remove
 source: core §Acumulación (elimina un valor)
-expect: later
+expect: now
 category: tag
 input: [N:Jonah|-injured]
 type: N
@@ -393,7 +395,7 @@ removals.0: injured
 
 ### tag-accumulate-replace
 source: core §Acumulación (reemplaza un valor)
-expect: later
+expect: now
 category: tag
 input: [N:Jonah|friendly>hostile]
 type: N
@@ -402,7 +404,7 @@ changes.0: friendly>hostile
 
 ### tag-category-replace
 source: core §Acumulación (la categoría status tenía alert)
-expect: later
+expect: now
 category: tag
 input: [N:Guardia|status:alert]
 type: N
@@ -411,7 +413,7 @@ categories.status: alert
 
 ### tag-category-replace-value
 source: core §Acumulación (la categoría status valía unconscious)
-expect: later
+expect: now
 category: tag
 input: [N:Guardia|status:unconscious]
 type: N
@@ -420,8 +422,9 @@ categories.status: unconscious
 
 ### tag-numeric-adjust
 source: core §Acumulación (HP 8 → 6, Gold −5)
-expect: later
+expect: now
 category: tag
+input: [PC:Alex|HP 8]
 input: [PC:Alex|HP-2|Gold-5]
 type: PC
 name: Alex
@@ -499,7 +502,7 @@ tags.0: 3
 
 ### progress-clock-adjust
 source: core §Progreso
-expect: later
+expect: now
 category: tag
 input: [Clock:Sospecha+1]
 type: CLOCK
@@ -508,7 +511,7 @@ adjustment: 1
 
 ### progress-track-adjust
 source: core §Progreso
-expect: later
+expect: now
 category: tag
 input: [Track:Escape+2]
 type: TRACK
@@ -517,7 +520,7 @@ adjustment: 2
 
 ### progress-timer-adjust
 source: core §Progreso
-expect: later
+expect: now
 category: tag
 input: [Timer:Amanecer-1]
 type: TIMER
