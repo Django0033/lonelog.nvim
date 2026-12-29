@@ -1,5 +1,32 @@
 local M = {}
 
+local function trim(text)
+	return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function strip_prefix(text)
+	local prefix, rest = text:match("^([%a]+):%s*(.+)$")
+	if prefix and (prefix:lower() == "tbl" or prefix:lower() == "gen") then
+		return prefix:lower(), rest
+	end
+	return nil
+end
+
+local function split_options(text)
+	local options = {}
+	for item in text:gmatch("[^,]+") do
+		local value = trim(item)
+		if value ~= "" then
+			table.insert(options, value)
+		end
+	end
+	return options
+end
+
+local function is_dice_notation(token)
+	return token ~= nil and token:match("^%d*[dD][%w%%%.%+%-!]*$") ~= nil
+end
+
 function M.parse_tables(lines)
 	local result = {}
 	local current = nil
@@ -82,35 +109,145 @@ function M.parse_roll_line(line)
 	return { name = name, value = tonumber(value), dice = dice }
 end
 
-function M.parse_header(line)
-	local trimmed = line:match("^%s*(.-)%s*$")
-	if not trimmed then
+---Parse a table result line, with or without a written roll, or the legacy
+---`gen:` form. Returns nil for definitions and non-table lines.
+---@param line string
+---@return table|nil
+function M.parse_result_line(line)
+	local trimmed = trim(line or "")
+	if trimmed == "" then
+		return nil
+	end
+	local prefix, rest = strip_prefix(trimmed)
+	if not prefix then
 		return nil
 	end
 
-	local _, _, name, dice = trimmed:find("^%s*tbl:%s*([^%(%[]+)%(([^%)]+)%)%s*$")
-	if name then
-		name = name:match("^%s*(.-)%s*$")
-		dice = dice:match("^%s*(.-)%s*$")
-		return { name = name, dice = dice, options = nil }
+	local left, result = rest:match("^(.-)%s*%-%>%s*(.+)$")
+	if not left then
+		return nil
+	end
+	left, result = trim(left), trim(result)
+	if left == "" or result == "" then
+		return nil
 	end
 
-	local _, _, name, bracket_content = trimmed:find("^%s*tbl:%s*([^%(%[]+)%[([^%]]+)%]%s*$")
-	if name then
-		name = name:match("^%s*(.-)%s*$")
-		local opts = {}
-		for w in bracket_content:gmatch("[^,]+") do
-			table.insert(opts, w:match("^%s*(.-)%s*$"))
-		end
-		return { name = name, dice = "d" .. #opts, options = opts }
+	-- Multi-axis main result: "tbl: NPC Role: d6=2 -> Mercader".
+	local name, dice, value = left:match("^(.-):%s*([^%s:]+)%s*=%s*([+-]?%d+)$")
+	if name and trim(name) ~= "" and is_dice_notation(dice) then
+		return {
+			prefix = prefix,
+			name = trim(name),
+			dice = dice,
+			value = tonumber(value),
+			result = result,
+			colon = true,
+			raw = trimmed,
+		}
 	end
 
-	local plain_name = trimmed:match("^%s*tbl:%s*(.+)$")
-	if plain_name then
-		return { name = plain_name:match("^%s*(.-)%s*$"), dice = nil, options = nil }
+	-- Result with a written roll: "tbl: Loot d100=42 -> A broken sword".
+	name, dice, value = left:match("^(.-)%s+([^%s]+)%s*=%s*([+-]?%d+)$")
+	if name and trim(name) ~= "" and is_dice_notation(dice) then
+		return {
+			prefix = prefix,
+			name = trim(name),
+			dice = dice,
+			value = tonumber(value),
+			result = result,
+			colon = false,
+			raw = trimmed,
+		}
 	end
 
-	return nil
+	-- Result with the roll omitted: "tbl: Loot -> A broken sword".
+	return {
+		prefix = prefix,
+		name = left,
+		dice = nil,
+		value = nil,
+		result = result,
+		colon = false,
+		raw = trimmed,
+	}
+end
+
+---Parse a generator axis result line: "Trait: d6=6 -> Obsessive".
+---@param line string
+---@return table|nil
+function M.parse_axis_line(line)
+	local trimmed = trim(line or "")
+	if trimmed == "" then
+		return nil
+	end
+	local lower = trimmed:lower()
+	if lower:match("^tbl:") or lower:match("^gen:") or lower:match("^d:") then
+		return nil
+	end
+
+	local axis, dice, value, result =
+		trimmed:match("^([^:]+):%s*([^%s:]+)%s*=%s*([+-]?%d+)%s*%-%>%s*(.+)$")
+	if not axis or not is_dice_notation(dice) then
+		return nil
+	end
+	axis, result = trim(axis), trim(result)
+	if axis == "" or result == "" then
+		return nil
+	end
+	return {
+		axis = axis,
+		dice = dice,
+		value = tonumber(value),
+		result = result,
+		raw = trimmed,
+	}
+end
+
+function M.parse_header(line)
+	local trimmed = trim(line or "")
+	if trimmed == "" then
+		return nil
+	end
+	local prefix, rest = strip_prefix(trimmed)
+	if not prefix then
+		return nil
+	end
+	rest = trim(rest)
+	if rest == "" then
+		return nil
+	end
+	-- Result lines (arrow or written total) are not definitions.
+	if rest:find("->", 1, true) or rest:find("=", 1, true) then
+		return nil
+	end
+
+	local name, dice, bracket = rest:match("^(.-)%s*%(([^%)]+)%)%s*%[([^%]]+)%]%s*$")
+	if name and trim(name) ~= "" and trim(dice) ~= "" then
+		return {
+			name = trim(name),
+			dice = trim(dice),
+			options = split_options(bracket),
+			prefix = prefix,
+		}
+	end
+
+	name, bracket = rest:match("^(.-)%s*%[([^%]]+)%]%s*$")
+	if name and trim(name) ~= "" and trim(bracket) ~= "" then
+		local options = split_options(bracket)
+		return {
+			name = trim(name),
+			dice = "d" .. #options,
+			options = options,
+			prefix = prefix,
+		}
+	end
+
+	name, dice = rest:match("^(.-)%s*%(([^%)]+)%)%s*$")
+	if name and trim(name) ~= "" and trim(dice) ~= "" then
+		return { name = trim(name), dice = trim(dice), options = nil, prefix = prefix }
+	end
+
+	return { name = rest, dice = nil, options = nil, prefix = prefix }
 end
 
 return M

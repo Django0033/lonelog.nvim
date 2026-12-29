@@ -100,7 +100,10 @@ end
 
 do
 	local r = tables.parse_header("tbl: Test (d20) [A, B]")
-	if test("mixed format captured as plain name", r ~= nil and r.dice == nil and r.options == nil) then
+	local ok = r ~= nil and r.name == "Test" and r.dice == "d20"
+		and r.options ~= nil and #r.options == 2
+		and r.options[1] == "A" and r.options[2] == "B"
+	if test("combined dice and options header", ok) then
 		passed = passed + 1
 	else
 		failed = failed + 1
@@ -267,6 +270,115 @@ do
 	local t = r["dup"]
 	local ok = t and #t.entries == 2 and t.entries[1].text == "First" and t.entries[2].text == "Second"
 	if test("duplicate definition does not overwrite entries", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_tables({
+		"tbl: NPC Role (d6) [Guard, Merchant, Scholar, Beggar, Noble, Priest]",
+	})
+	local t = r["npc role"]
+	local ok = t and t.dice == "d6" and #t.entries == 6
+		and t.entries[1].min == 1 and t.entries[1].max == 1 and t.entries[1].text == "Guard"
+		and t.entries[6].min == 6 and t.entries[6].max == 6 and t.entries[6].text == "Priest"
+	if test("combined numbered options table", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_tables({
+		"tbl: Botín (d6)",
+		"  1-6: Espada rota",
+		"tbl: Botín d6=2 -> Espada rota",
+	})
+	local t = r["botín"]
+	local ok = t and #t.entries == 1 and t.entries[1].text == "Espada rota"
+	if test("result line is not a table definition", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+print()
+print("=== parse_result_line ===")
+
+do
+	local r = tables.parse_result_line("tbl: Botín d100=42 -> Espada rota")
+	local ok = r and r.name == "Botín" and r.dice == "d100"
+		and r.value == 42 and r.result == "Espada rota"
+	if test("full result line with roll and arrow", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_result_line("tbl: Ánimo -> Escalofriante")
+	local ok = r and r.name == "Ánimo" and r.result == "Escalofriante"
+		and r.dice == nil and r.value == nil
+	if test("result line without roll", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_result_line("tbl: NPC Role: d6=2 -> Mercader")
+	local ok = r and r.name == "NPC Role" and r.dice == "d6"
+		and r.value == 2 and r.result == "Mercader" and r.colon == true
+	if test("multi-axis main result line", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_result_line("gen: Nombre -> resultado")
+	local ok = r and r.name == "Nombre" and r.result == "resultado"
+		and r.dice == nil and r.prefix == "gen"
+	if test("legacy gen result line", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_result_line("tbl: Weather [Sunny, Rain, Storm]")
+	if test("definition line is not a result", r == nil) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+print()
+print("=== parse_axis_line ===")
+
+do
+	local r = tables.parse_axis_line("Trait: d6=6 -> Obsesivo")
+	local ok = r and r.axis == "Trait" and r.dice == "d6"
+		and r.value == 6 and r.result == "Obsesivo"
+	if test("axis result line", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_axis_line("not an axis line")
+	if test("non-axis line returns nil", r == nil) then
 		passed = passed + 1
 	else
 		failed = failed + 1
