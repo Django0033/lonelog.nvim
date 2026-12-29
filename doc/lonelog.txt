@@ -1418,6 +1418,28 @@ Custom oracle tables~
   If a custom table has the same name as a built-in table (e.g. "Fate"),
   the custom version overrides the built-in one.
 
+Oracle notation~
+  Likelihood goes at the end of the question:
+>
+    ? ¿El nudo aguanta? (Probable)
+    ? Does the rope hold? (Likely)
+<
+  An oracle answer has three equivalent forms:
+>
+    Full:     d: d100=60 vs 35 -> No
+    Compact:  -> No, but... (d6=3)
+    Bare:     -> No, but...
+<
+  Compact and bare answers may use response codes:
+>
+    Y   Yes              N   No
+    Ya  Yes, and...      Na  No, and...
+    Yb  Yes, but...      Nb  No, but...
+    Yx  Exceptional yes  Nx  Exceptional no
+<
+  When an answer is a code, the parser keeps the written text and also
+  exposes the code and its meaning.
+
 ==============================================================================
 8. TAG AUTOCOMPLETE                                       *lonelog-completion*
 

@@ -622,6 +622,8 @@ function M.parse(line)
 		comparison = nil,
 		target = nil,
 		result = nil,
+		result_code = nil,
+		result_meaning = nil,
 		legacy = false,
 		raw = raw,
 	}
@@ -671,6 +673,13 @@ function M.parse(line)
 		local position = find_last(raw, result_text, 1)
 		if position then
 			out.result_span = { start = position, finish = position + #result_text - 1 }
+		end
+		local oracle_notation = require("lonelog.parsers.oracle")
+		local code = oracle_notation.normalize_code(result_text)
+		local meaning = code and oracle_notation.code_meaning(code) or nil
+		if meaning then
+			out.result_code = code
+			out.result_meaning = meaning
 		end
 	end
 

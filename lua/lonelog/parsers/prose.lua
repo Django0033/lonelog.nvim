@@ -17,12 +17,13 @@ end
 
 --- Parse session lines into structured prose elements.
 ---@param lines string[] Array of lines (1-indexed, as from nvim_buf_get_lines)
----@return table { meta_notes = table[], dialogues = table[], narrative_blocks = table[] }
+---@return table { meta_notes = table[], dialogues = table[], narrative_blocks = table[], questions = table[] }
 function M.parse_prose(lines)
 	local result = {
 		meta_notes = {},
 		dialogues = {},
 		narrative_blocks = {},
+		questions = {},
 	}
 
 	local in_narrative = false
@@ -64,6 +65,16 @@ function M.parse_prose(lines)
 					in_narrative = true
 					narrative_start = line_num
 				end
+			end
+			goto continue
+		end
+
+		-- Oracle questions: ? text (optional likelihood)
+		if trimmed:match("^%?") then
+			local question = require("lonelog.parsers.oracle").parse_question(trimmed)
+			if question then
+				question.line = line_num
+				table.insert(result.questions, question)
 			end
 			goto continue
 		end

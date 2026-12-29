@@ -41,7 +41,7 @@ as you wrote them.
 
 **Dice engine** — Standard notation (`2d6+3`), keep/drop (`2d20kh1`, `4d6dl1`), exploding (`4d6!`), pools that count successes (`5d6>=5`), percentile (`d%`), Fate dice (`4dF`) and the neutral `vs` target.
 
-**Oracle system** — Fate (7 weighted outcomes), Binary (50/50), and Mythic (2d10 + chaos factor) oracles with persistent chaos factor and interactive adjustment.
+**Oracle system** — Fate (7 weighted outcomes), Binary (50/50), and Mythic (2d10 + chaos factor) oracles with persistent chaos factor and interactive adjustment. Oracle notation includes question likelihoods, full/compact/bare answers and response codes.
 
 **Tag navigation** — Browse tags by type (NPCs, locations, PCs, threads, foes, inventory, rooms) with search filtering in the native browser. Each entity appears once with its resolved state, and search matches any of its occurrences. Jump to its first line instantly.
 
@@ -369,6 +369,34 @@ d: Sigilo d6=5 >= 4 -> S
 d: Sigilo d6 >= 4
 d: Peligro d6+2=6 vs 4,8 -> Impacto Débil
 ```
+
+### Oracle notation
+
+A question can carry its likelihood at the end of the line:
+
+```markdown
+? Does the rope hold? (Likely)
+? ¿El nudo aguanta? (Probable)
+```
+
+An oracle answer has three equivalent forms:
+
+| Form | Example |
+|------|---------|
+| Full | `d: d100=60 vs 35 -> No` |
+| Compact | `-> No, but... (d6=3)` |
+| Bare | `-> No, but...` |
+
+Compact and bare answers may use the response codes:
+
+| Code | Meaning | Code | Meaning |
+|------|---------|------|---------|
+| `Y` | Yes | `N` | No |
+| `Ya` | Yes, and... | `Na` | No, and... |
+| `Yb` | Yes, but... | `Nb` | No, but... |
+| `Yx` | Exceptional yes | `Nx` | Exceptional no |
+
+The plugin parses question likelihoods, all three answer forms, and exposes the code meaning when an answer is a code (keeping the written answer intact).
 
 ### Tags
 
