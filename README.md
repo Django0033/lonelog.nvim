@@ -493,7 +493,7 @@ Trait: d6=6 -> Obsessive
 Want: d6=4 -> Knowledge
 ```
 
-`<leader>lR` on a `tbl:` line rolls the table's dice and resolves the entry from the definition in the buffer; definitions, full result lines, arrow-only results and multi-axis main results are supported. Axis lines match an exact table or the unique table whose name ends in the axis (`Trait:` → `NPC Trait`). Legacy `gen: Name -> result` lines are read as `tbl:`.
+`<leader>lR` on a `tbl:` line rolls the table's dice and resolves the entry from the definition in the buffer; definitions, full result lines, arrow-only results and multi-axis main results are supported. A multi-axis skeleton like `tbl: NPC Role:` is completed with the roll and resolved entry. Axis lines match an exact table or the unique table whose name ends in the axis (`Trait:` → `NPC Trait`). Legacy `gen: Name -> result` lines are read as `tbl:`.
 
 ## Commands
 

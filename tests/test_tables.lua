@@ -362,6 +362,31 @@ do
 	end
 end
 
+do
+	local r = tables.parse_result_line("tbl: NPC Role:")
+	local ok = r and r.name == "NPC Role" and r.colon == true
+		and r.dice == nil and r.value == nil and r.result == nil
+	if test("trailing colon result skeleton", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = tables.parse_tables({
+		"tbl: NPC Role (d6) [Guard, Merchant]",
+		"tbl: NPC Role:",
+	})
+	local t = r["npc role"]
+	local ok = t and #t.entries == 2 and r["npc role:"] == nil
+	if test("trailing colon skeleton is not a definition", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
 print()
 print("=== parse_axis_line ===")
 

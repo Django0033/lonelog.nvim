@@ -123,6 +123,20 @@ function M.parse_result_line(line)
 		return nil
 	end
 
+	-- Multi-axis result skeleton waiting for its roll: "tbl: NPC Role:".
+	local colon_name = rest:match("^(.-):%s*$")
+	if colon_name and trim(colon_name) ~= "" then
+		return {
+			prefix = prefix,
+			name = trim(colon_name),
+			dice = nil,
+			value = nil,
+			result = nil,
+			colon = true,
+			raw = trimmed,
+		}
+	end
+
 	local left, result = rest:match("^(.-)%s*%-%>%s*(.+)$")
 	if not left then
 		return nil
@@ -216,8 +230,9 @@ function M.parse_header(line)
 	if rest == "" then
 		return nil
 	end
-	-- Result lines (arrow or written total) are not definitions.
-	if rest:find("->", 1, true) or rest:find("=", 1, true) then
+	-- Result lines (arrow, written total or trailing colon skeleton) are not
+	-- definitions.
+	if rest:find("->", 1, true) or rest:find("=", 1, true) or rest:match(":%s*$") then
 		return nil
 	end
 

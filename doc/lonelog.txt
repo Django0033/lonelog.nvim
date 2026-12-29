@@ -529,6 +529,9 @@ Config key: highlight~
                 A result without a written roll uses the table's dice:
                 Before:  tbl: Weather -> Rain
                 After:   tbl: Weather d3=2 -> Rain
+                A multi-axis skeleton is completed with the roll and result:
+                Before:  tbl: NPC Role:
+                After:   tbl: NPC Role: d6=4 -> Beggar
 
     label:    - Look up an axis label as table name, resolve if found.
                 Matches the exact table or the unique table whose name
@@ -1303,6 +1306,11 @@ Lonelog is a structured markdown notation for solo RPG session logs
   tbl: NPC Role: d6=2 -> Merchant
   Trait: d6=6 -> Obsessive
   Want: d6=4 -> Knowledge
+<
+  A skeleton with only the table name and colon is completed when rolled:
+>
+  Before:  tbl: NPC Role:
+  After:   tbl: NPC Role: d6=4 -> Beggar
 <
   An axis line matches a table with the exact axis name, or the unique
   table whose name ends in that axis (e.g. Trait -> NPC Trait).

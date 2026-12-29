@@ -181,6 +181,26 @@ do
 end
 
 do
+	local r = roll_line.process_line("tbl: NPC Role:", test_tables)
+	local ok = r ~= nil and r:match("^tbl: NPC Role: d6=4 %-> Beggar$")
+	if test("trailing colon skeleton is completed with roll and result", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("  tbl: NPC Role:", test_tables)
+	local ok = r ~= nil and r:match("^  tbl: NPC Role: d6=4 %-> Beggar$")
+	if test("trailing colon skeleton preserves indentation", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
 	local r = roll_line.process_line("gen: Weather -> Rain", test_tables)
 	local ok = r ~= nil and r:match("^gen: Weather d3=2 %-> Rain$")
 	if test("legacy gen result line is rolled as a table", ok) then
