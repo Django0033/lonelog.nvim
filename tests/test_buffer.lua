@@ -407,6 +407,66 @@ check("tags browser orders groups deterministically and shows resolved state", f
 	assert_true(jonah_line:find("wounded", 1, true) ~= nil, "resolved state is shown")
 end)
 
+local function jonah_tags_fixture()
+	package.loaded["lonelog.cache"] = {
+		get = function()
+			return {
+				states = {
+					{
+						type = "N",
+						name = "Jonah",
+						values = { "friendly", "wounded", "hostile" },
+						categories = { status = { "alert" } },
+						numerics = {},
+					},
+				},
+			}
+		end,
+	}
+	package.loaded["lonelog.parsers.tags"] = nil
+	local tags = require("lonelog.parsers.tags")
+	local all_tags = {
+		{ type = "N", name = "Jonah", line = 83, tags = { "friendly", "wounded" }, changes = {}, additions = {}, removals = {} },
+		{ type = "N", name = "Jonah", line = 84, tags = {}, changes = {}, additions = { "+hostile" }, removals = {} },
+		{ type = "N", name = "Jonah", line = 85, tags = { "status:alert" }, changes = {}, additions = {}, removals = {} },
+	}
+	return tags, all_tags
+end
+
+check("tags browser shows one row per entity without repeating its state values", function()
+	local state = reset_vim()
+	local tags, all_tags = jonah_tags_fixture()
+	tags.show_tags_browser(all_tags)
+	local group_buf = opened_buf(state)
+	state.cursors[0] = { 4, 4 }
+	state.keymaps[group_buf]["n:<CR>"]()
+	local item_buf = opened_buf(state)
+	local item_lines = state.lines[item_buf]
+	assert_eq(#item_lines, 1, "one row per entity")
+	local row = item_lines[1]
+	assert_true(row:find("Jonah", 1, true) ~= nil, "entity is listed")
+	assert_true(
+		row:find("state: friendly, wounded, hostile, status: alert", 1, true) ~= nil,
+		"resolved state is shown"
+	)
+	local _, alert_count = row:gsub("alert", "")
+	assert_eq(alert_count, 1, "status value is not repeated in the row")
+end)
+
+check("tags browser search matches values from any occurrence of an entity", function()
+	local state = reset_vim()
+	local tags, all_tags = jonah_tags_fixture()
+	tags.show_tags_browser(all_tags)
+	local group_buf = opened_buf(state)
+	state.cursors[0] = { 4, 4 }
+	state.input_response = "alert"
+	state.keymaps[group_buf]["n:/"]()
+	local item_buf = opened_buf(state)
+	local item_lines = state.lines[item_buf]
+	assert_eq(#item_lines, 1, "consolidated entity matches the later occurrence")
+	assert_true(item_lines[1]:find("Jonah", 1, true) ~= nil, "Jonah is listed")
+end)
+
 check("the NPCs group opens with only NPC tags", function()
 	local state = reset_vim()
 	package.loaded["lonelog.cache"] = {

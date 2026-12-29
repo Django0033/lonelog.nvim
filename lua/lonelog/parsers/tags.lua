@@ -53,6 +53,52 @@ local function state_index(states)
 	return by_key
 end
 
+-- Consolidate tag occurrences into one entry per element (type and name).
+--
+-- The picker navigates elements: one element is one row no matter how many
+-- tags mention it. The first occurrence gives the row its line and identity;
+-- every occurrence contributes its raw values so search and the state-less
+-- display still see all of them. The parsed tags are not mutated.
+local function consolidate_tags(tags)
+	local entries, by_key = {}, {}
+	for _, tag in ipairs(tags or {}) do
+		local key = tostring(tag.type) .. "\0" .. tostring(tag.name)
+		local entry = by_key[key]
+		if not entry then
+			entry = {
+				type = tag.type,
+				type_label = tag.type_label,
+				type_text = tag.type_text,
+				normalized_type = tag.normalized_type,
+				name = tag.name,
+				line = tag.line,
+				is_reference = tag.is_reference,
+				is_multiline = tag.is_multiline or false,
+				tags = {},
+				changes = {},
+				additions = {},
+				removals = {},
+				counter = tag.counter,
+				count = tag.count,
+				body = tag.body,
+				raw = tag.raw,
+			}
+			by_key[key] = entry
+			table.insert(entries, entry)
+		elseif entry.is_reference and not tag.is_reference then
+			-- Prefer a definition over a reference for the row identity.
+			entry.is_reference = false
+			entry.line = tag.line
+		end
+		entry.is_multiline = entry.is_multiline or tag.is_multiline or false
+		for _, value in ipairs(tag.tags or {}) do table.insert(entry.tags, value) end
+		for _, value in ipairs(tag.changes or {}) do table.insert(entry.changes, value) end
+		for _, value in ipairs(tag.additions or {}) do table.insert(entry.additions, value) end
+		for _, value in ipairs(tag.removals or {}) do table.insert(entry.removals, value) end
+	end
+	return entries
+end
+
 local function format_resolved_state(state)
 	if type(state) ~= "table" then
 		return nil
@@ -376,21 +422,25 @@ function M.format_tag_display(tag, state)
 	local state_text = format_resolved_state(state)
 	if state_text then
 		table.insert(parts, " | state: " .. state_text)
-	end
-	if tag.is_multiline and #tag.tags > 0 then
-		table.insert(parts, "\n" .. string.rep(" ", 8) .. "├─ " .. table.concat(tag.tags, "\n" .. string.rep(" ", 8) .. "├─ "))
-	end
-	if not tag.is_multiline and #tag.tags > 0 then
-		table.insert(parts, " | " .. table.concat(tag.tags, ", "))
-	end
-	if #tag.changes > 0 then
-		table.insert(parts, " | " .. table.concat(tag.changes, ", "))
-	end
-	if #tag.additions > 0 then
-		table.insert(parts, " | " .. table.concat(tag.additions, ", "))
-	end
-	if #tag.removals > 0 then
-		table.insert(parts, " | " .. table.concat(tag.removals, ", "))
+	else
+		-- Without a resolved state the raw values are the only content; with
+		-- one they are already represented there and repeating them would
+		-- duplicate values such as status:alert in the same row.
+		if tag.is_multiline and #tag.tags > 0 then
+			table.insert(parts, "\n" .. string.rep(" ", 8) .. "├─ " .. table.concat(tag.tags, "\n" .. string.rep(" ", 8) .. "├─ "))
+		end
+		if not tag.is_multiline and #tag.tags > 0 then
+			table.insert(parts, " | " .. table.concat(tag.tags, ", "))
+		end
+		if #tag.changes > 0 then
+			table.insert(parts, " | " .. table.concat(tag.changes, ", "))
+		end
+		if #tag.additions > 0 then
+			table.insert(parts, " | " .. table.concat(tag.additions, ", "))
+		end
+		if #tag.removals > 0 then
+			table.insert(parts, " | " .. table.concat(tag.removals, ", "))
+		end
 	end
 	return table.concat(parts, "")
 end
@@ -440,6 +490,7 @@ function M.show_tags_picker()
 
 	-- Build type filter picker
 	local states_by_key = state_index(cached.states)
+	local entries = consolidate_tags(file_tags)
 	local summary = M.tags_summary(file_tags)
 	local type_items, key_by_label = {}, {}
 	local total_unique = 0
@@ -464,10 +515,10 @@ function M.show_tags_picker()
 				return
 			end
 			local key = key_by_label[choice]
-			local filtered = key == "all" and file_tags
+			local filtered = key == "all" and entries
 				or vim.tbl_filter(function(t)
 					return t.type == key
-				end, file_tags)
+				end, entries)
 			local items = {}
 			for _, t in ipairs(filtered) do
 				local state = states_by_key[tostring(t.type) .. "\0" .. tostring(t.name)]
@@ -497,6 +548,7 @@ function M.show_tags_browser(all_tags, states)
 		states = ok and type(cached) == "table" and cached.states or {}
 	end
 	local states_by_key = state_index(states)
+	local entries = consolidate_tags(all_tags)
 	local summary = M.tags_summary(all_tags)
 	local groups = {}
 	local total_unique = 0
@@ -506,11 +558,11 @@ function M.show_tags_browser(all_tags, states)
 	table.insert(groups, {
 		label = "All Tags (" .. total_unique .. ")",
 		name = "All Tags",
-		items = all_tags,
+		items = entries,
 	})
 	for _, k in ipairs(sorted_summary_keys(summary)) do
 		local v = summary[k]
-		local filtered = vim.tbl_filter(function(t) return t.type == k end, all_tags)
+		local filtered = vim.tbl_filter(function(t) return t.type == k end, entries)
 		table.insert(groups, {
 			label = v.label .. " (" .. v.count .. ")",
 			name = v.label,

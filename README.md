@@ -43,7 +43,7 @@ as you wrote them.
 
 **Oracle system** — Fate (7 weighted outcomes), Binary (50/50), and Mythic (2d10 + chaos factor) oracles with persistent chaos factor and interactive adjustment.
 
-**Tag navigation** — Browse tags by type (NPCs, locations, PCs, threads, foes, inventory, rooms) with search filtering in the native browser. Jump to any tag's line instantly.
+**Tag navigation** — Browse tags by type (NPCs, locations, PCs, threads, foes, inventory, rooms) with search filtering in the native browser. Each entity appears once with its resolved state, and search matches any of its occurrences. Jump to its first line instantly.
 
 **Scene navigation** — Navigate main scenes, flashbacks, sub-scenes, and thread scenes. Auto-numbering for scene markers.
 

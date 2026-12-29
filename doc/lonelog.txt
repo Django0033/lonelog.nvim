@@ -410,11 +410,12 @@ Config key: highlight~
    :LonelogTags
 <
    Open the tag navigator picker. Browse all Lonelog tags in the current
-   buffer, filterable by type. When using the native split browser,
-   after selecting a tag type you are prompted for a search string.
-   The filter searches both tag names and their metadata tags
-   (e.g. "friendly", "merchant") case-insensitively. Press Enter to
-   jump to a tag's line.
+   buffer, filterable by type. Each entity is listed once with its resolved
+   state, even when several tags mention it. When using the native split
+   browser, after selecting a tag type you are prompted for a search string.
+   The filter searches tag names and the metadata tags of every occurrence
+   (e.g. "friendly", "merchant") case-insensitively. Press Enter to jump to
+   the entity's first line.
 
   Also see |lonelog-notation-tags| for tag format.
 
