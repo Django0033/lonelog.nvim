@@ -457,6 +457,44 @@ a tag. Write the current form instead:
   only the names.
 - The **session summary** builds its progress list from the resolved counters.
 
+### Tables
+
+`tbl:` records content from random tables and generators. Define a table inline:
+
+```markdown
+tbl: Forest Encounter (d6)
+  1-2: Nothing — eerie silence
+  3: Animal tracks, fresh
+  4: Abandoned campsite
+  5: Traveler on the road
+  6: Something is following you
+```
+
+Or use a filtered option set or numbered options:
+
+```markdown
+tbl: Mood [Tense, Melancholic, Hopeful, Uncanny]
+tbl: NPC Role (d6) [Guard, Merchant, Scholar, Beggar, Noble, Priest]
+```
+
+Record results with or without a written roll:
+
+```markdown
+tbl: Loot d100=42 -> A broken sword
+tbl: Loot -> A broken sword
+tbl: Mood -> Uncanny
+```
+
+Multi-axis generators record one result per axis:
+
+```markdown
+tbl: NPC Role: d6=2 -> Merchant
+Trait: d6=6 -> Obsessive
+Want: d6=4 -> Knowledge
+```
+
+`<leader>lR` on a `tbl:` line rolls the table's dice and resolves the entry from the definition in the buffer; definitions, full result lines, arrow-only results and multi-axis main results are supported. Axis lines match an exact table or the unique table whose name ends in the axis (`Trait:` → `NPC Trait`). Legacy `gen: Name -> result` lines are read as `tbl:`.
+
 ## Commands
 
 | Command | Description |

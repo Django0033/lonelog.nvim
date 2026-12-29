@@ -166,6 +166,77 @@ local function rewrite_d_line(line)
 	return output
 end
 
+local function roll_table_result(line, info, tables)
+	local table_def = tables and tables[info.name:lower()]
+	if not table_def then
+		return nil
+	end
+	local dice_notation = info.dice or table_def.dice
+	if not dice_notation then
+		return nil
+	end
+
+	local dice = require("lonelog.dice")
+	local result, err = dice.roll(normalize(dice_notation))
+	if not result then
+		return nil, err
+	end
+
+	local entry_text = tp().resolve_entry(table_def, result.total)
+	local indent = line:match("^(%s*)")
+	local prefix = info.prefix or "tbl"
+	local head = indent .. prefix .. ": " .. info.name
+	if info.colon then
+		head = head .. ":"
+	end
+	local output = head .. " " .. dice_notation .. "=" .. result.total
+	if entry_text then
+		output = output .. " -> " .. entry_text
+	end
+	return output
+end
+
+local function find_axis_table(tables, axis)
+	if not tables then
+		return nil
+	end
+	local lower = axis:lower()
+	if tables[lower] then
+		return tables[lower]
+	end
+	local suffix = " " .. lower
+	local found = nil
+	for key, def in pairs(tables) do
+		local name = tostring(def.name or key):lower()
+		if name:sub(-#suffix) == suffix then
+			if found then
+				return nil
+			end
+			found = def
+		end
+	end
+	return found
+end
+
+local function roll_axis_result(line, info, tables)
+	local table_def = find_axis_table(tables, info.axis)
+	if not table_def then
+		return nil
+	end
+	local dice = require("lonelog.dice")
+	local result, err = dice.roll(normalize(info.dice))
+	if not result then
+		return nil, err
+	end
+	local entry_text = tp().resolve_entry(table_def, result.total)
+	local indent = line:match("^(%s*)")
+	local output = indent .. info.axis .. ": " .. info.dice .. "=" .. result.total
+	if entry_text then
+		output = output .. " -> " .. entry_text
+	end
+	return output
+end
+
 function M.process_line(line, tables)
 	if not line then
 		return nil
@@ -176,6 +247,11 @@ function M.process_line(line, tables)
 	end
 
 	local lower = trimmed:lower()
+
+	local result_info = tp().parse_result_line(trimmed)
+	if result_info then
+		return roll_table_result(line, result_info, tables)
+	end
 
 	if lower:match("^tbl:") then
 		local info = parse_tbl_line(line)
@@ -215,6 +291,11 @@ function M.process_line(line, tables)
 
 	if lower:match("^d:") then
 		return rewrite_d_line(line)
+	end
+
+	local axis_info = tp().parse_axis_line(trimmed)
+	if axis_info then
+		return roll_axis_result(line, axis_info, tables)
 	end
 
 	local label_info = extract_label_notation(line)
@@ -289,7 +370,7 @@ function M.roll_current_line()
 	local trimmed = current_line:match("^%s*(.-)%s*$")
 	local tables = tp().parse_tables(lines)
 
-	if trimmed and trimmed:lower():match("^gen:") then
+	if trimmed and trimmed:lower():match("^gen:") and not tp().parse_result_line(trimmed) then
 		local changes = M.process_gen_block(line_num, lines, tables)
 		if #changes == 0 then
 			vim.notify("lonelog: No indented dice lines to roll under gen:", vim.log.levels.INFO)

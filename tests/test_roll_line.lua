@@ -71,6 +71,11 @@ local test_tables = T.parse_tables({
 	"  1: Feo",
 	"  2: Normal",
 	"  3: Hermoso",
+	"tbl: Botín (d6)",
+	"  1-6: Espada rota",
+	"tbl: NPC Role (d6) [Guard, Merchant, Scholar, Beggar, Noble, Priest]",
+	"tbl: NPC Trait (d6) [Nervous, Secretive, Boisterous, Cold, Kind, Obsessive]",
+	"tbl: Want (d6) [Escape, Revenge, Wealth, Knowledge, Power, Peace]",
 })
 
 print("=== process_line (tbl: lines) ===")
@@ -139,6 +144,75 @@ do
 	local r = roll_line.process_line("  tbl: Items (d6)", test_tables)
 	local ok = r ~= nil and r:match("^  tbl: Items d6=4")
 	if test("indented line preserves indent", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("tbl: Botín d6=2 -> Espada rota", test_tables)
+	local ok = r ~= nil and r:match("^tbl: Botín d6=4 %-> Espada rota$")
+	if test("result line with roll rerolls and resolves", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("tbl: Weather -> Rain", test_tables)
+	local ok = r ~= nil and r:match("^tbl: Weather d3=2 %-> Rain$")
+	if test("arrow-only result uses the table dice", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("tbl: NPC Role: d6=2 -> Mercader", test_tables)
+	local ok = r ~= nil and r:match("^tbl: NPC Role: d6=4 %-> Beggar$")
+	if test("multi-axis main result preserves the colon", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("gen: Weather -> Rain", test_tables)
+	local ok = r ~= nil and r:match("^gen: Weather d3=2 %-> Rain$")
+	if test("legacy gen result line is rolled as a table", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("Trait: d6=5 -> Secretive", test_tables)
+	local ok = r ~= nil and r:match("^Trait: d6=4 %-> Cold$")
+	if test("axis result line matches a table by suffix", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("Want: d6=4 -> Knowledge", test_tables)
+	local ok = r ~= nil and r:match("^Want: d6=4 %-> Knowledge$")
+	if test("axis result line matches an exact table name", ok) then
+		passed = passed + 1
+	else
+		failed = failed + 1
+	end
+end
+
+do
+	local r = roll_line.process_line("tbl: Unknown d6=2 -> Foo", test_tables)
+	if test("unknown table result returns nil", r == nil) then
 		passed = passed + 1
 	else
 		failed = failed + 1

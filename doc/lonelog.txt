@@ -518,17 +518,29 @@ Config key: highlight~
                 After:   d: 2d6=8, 1d8=3
                 See |lonelog-notation-dice-line| for the full line grammar.
 
-    tbl:      - Roll the table's dice and resolve the entry.
+    tbl:      - Roll table definitions, result lines and multi-axis
+                results using the table defined in the buffer.
                 Before:  tbl: Forest (d6)
                 After:   tbl: Forest d6=4 -> A deer crosses
+                Before:  tbl: Loot d100=42 -> A broken sword
+                After:   tbl: Loot d100=83 -> A broken sword
+                Before:  tbl: NPC Role: d6=2 -> Merchant
+                After:   tbl: NPC Role: d6=4 -> Beggar
+                A result without a written roll uses the table's dice:
+                Before:  tbl: Weather -> Rain
+                After:   tbl: Weather d3=2 -> Rain
 
-    label:    - Look up label as table name, resolve if found.
-                Before:  Apariencia: d3
-                After:   Apariencia: d3=2 -> Normal
+    label:    - Look up an axis label as table name, resolve if found.
+                Matches the exact table or the unique table whose name
+                ends in that axis (e.g. Trait -> NPC Trait).
+                Before:  Trait: d6=5 -> Secretive
+                After:   Trait: d6=4 -> Cold
                 Before:  Personalidad: d6     (no matching table)
                 After:   Personalidad: d6=4
 
     gen:      - |lonelog-notation-gen| Batch-process indented sub-lines.
+                A legacy gen: Name -> result line is read as a tbl:
+                result and rolled like one.
 
     bare dice - Roll and display.
                 Before:  2d6+3
@@ -1273,6 +1285,28 @@ Lonelog is a structured markdown notation for solo RPG session logs
   Rolls d4, assigns each option one value. Also called filtered option
   sets — each option gets exactly one face of the die.
 
+  Combined numbered options (one face per option, in order):
+>
+  tbl: NPC Role (d6) [Guard, Merchant, Scholar, Beggar, Noble, Priest]
+<
+  Result lines record the roll and the resolved entry:
+>
+  tbl: Loot d100=42 -> A broken sword
+  tbl: Loot -> A broken sword
+  tbl: Mood -> Uncanny
+<
+  The roll is optional; a result line without a written roll uses the
+  table's defined dice when it is rolled.
+
+  Multi-axis results record one result per axis:
+>
+  tbl: NPC Role: d6=2 -> Merchant
+  Trait: d6=6 -> Obsessive
+  Want: d6=4 -> Knowledge
+<
+  An axis line matches a table with the exact axis name, or the unique
+  table whose name ends in that axis (e.g. Trait -> NPC Trait).
+
   Rolling a tbl: line appends:  d6=4 -> A deer crosses.
 
   A tbl: line without dice uses the table's defined dice:
@@ -1280,6 +1314,7 @@ Lonelog is a structured markdown notation for solo RPG session logs
   tbl: Forest          rolls d6, same as tbl: Forest (d6)
 <
   Duplicate table names are ignored (first definition wins).
+  Legacy gen: Name -> result lines are read as tbl: result lines.
 
 6.8 Generator blocks                                    *lonelog-notation-gen*
 >
