@@ -241,7 +241,6 @@ Call setup() with an optional table of overrides. All keys and defaults:
        item_state      = "<leader>lws",
        slot_insert     = "<leader>lts",
       roll_line     = "<leader>lr",
-      complete_tag  = "<C-l>c",
 
       -- Quick dice (1dN)
       d4   = "<leader>ld4",  d6  = "<leader>ld6",
@@ -1001,7 +1000,6 @@ Insert mode keymaps~
   <C-l>h     [Thread:|Open]       Thread tag
   <C-l>r     [#N:|]               Reference tag
   <C-l>f     [F:|]                Foe tag
-  <C-l>c     (autocomplete)       Trigger tag completion
 
 Floating window keymaps (when a result float is focused)~
   Key         Action ~
@@ -1382,7 +1380,7 @@ Custom oracle tables~
 
 The plugin completes both entity names and known values inside tags.
 
-Auto-trigger~
+Automatic completion~
   As you type after [TYPE: in a markdown buffer, matching entity names are
   suggested. After a pipe (e.g. after "[N:Jonah|"), the values already
   known for that element are suggested. The cache refreshes only when the
@@ -1390,9 +1388,10 @@ Auto-trigger~
   matches; accepting one closes the menu and the auto-trigger does not
   reopen it until you edit again.
 
-Manual trigger~
-  <C-l>c  (insert mode)
-  :LonelogCompleteTag
+  The menu is automatic only; there is no manual trigger keymap. While it
+  is open, <C-n> and <C-p> reach the menu even if another completion
+  manager installed its own mappings for those keys; the previous mappings
+  are restored when the menu closes.
 
 Names~
   1. Exact match (highest priority)

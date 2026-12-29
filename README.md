@@ -55,7 +55,7 @@ as you wrote them.
 
 **Inline rolling** — Roll dice, resolve table lookups, and process generator blocks directly on the current line with a single keypress.
 
-**Tag autocomplete** — Automatic name and value completion when editing tags, with relevance-based sorting and `<C-n>`/`<C-p>` menu navigation.
+**Tag autocomplete** — Automatic name and value completion when editing tags, with relevance-based sorting and `<C-n>`/`<C-p>` menu navigation. The menu is automatic only; while open it temporarily claims `<C-n>`/`<C-p>` and restores any previous mappings when it closes.
 
 **Add-on system** — Optional modules for combat blocks with round markers, dungeon status with room state editor and ASCII maps, and resource tracking with supply dice and slot-based inventory.
 

@@ -16,6 +16,17 @@ local _tick = 0
 local _completed = nil
 local _pumvisible = 0
 local _complete_calls = 0
+local _buf_keymaps = {}
+
+local function key_token(key)
+	if key == "<C-n>" or key == "<C-N>" then
+		return "\14"
+	end
+	if key == "<C-p>" or key == "<C-P>" then
+		return "\16"
+	end
+	return key
+end
 
 _G.vim = {
 	api = {
@@ -37,6 +48,40 @@ _G.vim = {
 		end,
 		nvim_win_get_cursor = function()
 			return _cursor
+		end,
+		nvim_replace_termcodes = function(str)
+			return key_token(str)
+		end,
+		nvim_buf_get_keymap = function(bufnr, mode)
+			local out = {}
+			for _, mapping in pairs(_buf_keymaps) do
+				if mapping.buffer == bufnr and mapping.mode == mode then
+					table.insert(out, mapping)
+				end
+			end
+			return out
+		end,
+		nvim_buf_set_keymap = function(bufnr, mode, lhs, rhs, opts)
+			opts = opts or {}
+			_buf_keymaps[mode .. ":" .. key_token(lhs)] = {
+				buffer = bufnr,
+				mode = mode,
+				lhs = lhs,
+				rhs = rhs or "",
+				callback = opts.callback,
+				expr = opts.expr and 1 or 0,
+				noremap = opts.noremap and 1 or 0,
+				silent = opts.silent and 1 or 0,
+				nowait = opts.nowait and 1 or 0,
+				desc = opts.desc,
+			}
+		end,
+		nvim_buf_del_keymap = function(bufnr, mode, lhs)
+			local token = mode .. ":" .. key_token(lhs)
+			if not _buf_keymaps[token] then
+				error("no such mapping: " .. tostring(lhs))
+			end
+			_buf_keymaps[token] = nil
 		end,
 	},
 	fn = {
@@ -222,6 +267,63 @@ check("manual completion still works after a closed menu", function()
 	complete({ "[N:Jonah|friendly|injured]", "[N:Jonah|" }, 2, 9)
 	if _complete_calls == calls then
 		error("the manual completion did not run", 0)
+	end
+end)
+
+print()
+print("=== Completion: menu navigation keymaps ===")
+print()
+
+check("the open menu makes <C-n> and <C-p> navigate despite preset mappings", function()
+	completion.complete_done()
+	_buf_keymaps = {}
+	local blink_next = function() return nil end
+	local blink_prev = function() return nil end
+	vim.api.nvim_buf_set_keymap(1, "i", "<C-n>", "", {
+		callback = blink_next, expr = true, noremap = true, silent = true,
+		desc = "blink.cmp: Select Next",
+	})
+	vim.api.nvim_buf_set_keymap(1, "i", "<C-p>", "", {
+		callback = blink_prev, expr = true, noremap = true, silent = true,
+		desc = "blink.cmp: Select Prev",
+	})
+	local result = complete({ "[N:Jonah|friendly]", "[N:" }, 2, 3)
+	if not result then
+		error("the completion offered nothing", 0)
+	end
+	local next_map = _buf_keymaps["i:\14"]
+	local prev_map = _buf_keymaps["i:\16"]
+	if not next_map or not next_map.callback then
+		error("no <C-n> mapping was installed for the open menu", 0)
+	end
+	if next_map.callback() ~= "\14" then
+		error("<C-n> did not pass the native key through", 0)
+	end
+	if not prev_map or prev_map.callback() ~= "\16" then
+		error("<C-p> did not pass the native key through", 0)
+	end
+	completion.complete_done()
+	if _buf_keymaps["i:\14"].callback ~= blink_next then
+		error("the previous <C-n> mapping was not restored", 0)
+	end
+	if _buf_keymaps["i:\16"].callback ~= blink_prev then
+		error("the previous <C-p> mapping was not restored", 0)
+	end
+end)
+
+check("temporary navigation mappings are removed when there was none before", function()
+	completion.complete_done()
+	_buf_keymaps = {}
+	local result = complete({ "[N:Jonah|friendly]", "[N:" }, 2, 3)
+	if not result then
+		error("the completion offered nothing", 0)
+	end
+	if not _buf_keymaps["i:\14"] or not _buf_keymaps["i:\16"] then
+		error("the navigation mappings were not installed", 0)
+	end
+	completion.complete_done()
+	if _buf_keymaps["i:\14"] or _buf_keymaps["i:\16"] then
+		error("the temporary navigation mappings were not removed", 0)
 	end
 end)
 

@@ -14,6 +14,92 @@ local offers = {}
 -- events in this exact state stay quiet until the buffer changes again.
 local accepted = {}
 
+-- The buffer-local <C-n>/<C-p> mappings replaced while the plugin's
+-- completion menu is open, per buffer. Completion managers such as blink.cmp
+-- install their own buffer-local mappings that otherwise swallow the keys
+-- when their menu is not visible.
+local menu_keymaps = {}
+local NAV_KEYS = { "<C-n>", "<C-p>" }
+
+local function key_token(key)
+	return vim.api.nvim_replace_termcodes(key, true, true, true)
+end
+
+local function find_buffer_mapping(bufnr, key)
+	local token = key_token(key)
+	for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(bufnr, "i")) do
+		if mapping.lhs and key_token(mapping.lhs) == token then
+			return mapping
+		end
+	end
+	return nil
+end
+
+local function restore_mapping(bufnr, key, previous)
+	if previous then
+		local opts = {
+			expr = previous.expr == 1 or previous.expr == true,
+			noremap = previous.noremap == 1 or previous.noremap == true,
+			silent = previous.silent == 1 or previous.silent == true,
+			nowait = previous.nowait == 1 or previous.nowait == true,
+			desc = previous.desc,
+		}
+		if previous.replace_keycodes ~= nil then
+			opts.replace_keycodes = previous.replace_keycodes == 1
+				or previous.replace_keycodes == true
+		end
+		if previous.callback then
+			opts.callback = previous.callback
+			vim.api.nvim_buf_set_keymap(bufnr, "i", key, "", opts)
+		else
+			vim.api.nvim_buf_set_keymap(bufnr, "i", key, previous.rhs or key, opts)
+		end
+	else
+		pcall(vim.api.nvim_buf_del_keymap, bufnr, "i", key)
+	end
+end
+
+local function restore_menu_keymaps(bufnr)
+	local saved = menu_keymaps[bufnr]
+	if not saved then
+		return
+	end
+	menu_keymaps[bufnr] = nil
+	for _, key in ipairs(NAV_KEYS) do
+		restore_mapping(bufnr, key, saved[key])
+	end
+end
+
+-- Let <C-n> and <C-p> reach the native popup menu while this menu is open,
+-- then put the previous mappings back when the menu closes.
+local function install_menu_keymaps(bufnr)
+	if menu_keymaps[bufnr] then
+		return
+	end
+	local saved = {}
+	for _, key in ipairs(NAV_KEYS) do
+		saved[key] = find_buffer_mapping(bufnr, key)
+	end
+	menu_keymaps[bufnr] = saved
+	for _, key in ipairs(NAV_KEYS) do
+		vim.api.nvim_buf_set_keymap(bufnr, "i", key, "", {
+			callback = function()
+				return key_token(key)
+			end,
+			expr = true,
+			noremap = true,
+			silent = true,
+			desc = "Lonelog completion navigation",
+		})
+	end
+end
+
+---Restore the navigation keymaps after the completion menu closes.
+function M.complete_done(bufnr)
+	bufnr = bufnr or vim.api.nvim_get_current_buf()
+	restore_menu_keymaps(bufnr)
+end
+
 local function remember_offer(bufnr, row, col, line, startcol, items)
 	local base = line:sub(1, startcol - 1)
 	local suffix = line:sub(col + 2)
@@ -176,6 +262,7 @@ function M.complete_tag()
 		local pipe = rest:find("|", 1, true)
 		remember_offer(bufnr, row, col, line, s + pipe, items)
 		vim.fn.complete(s + pipe, items)
+		install_menu_keymaps(bufnr)
 		return
 	end
 
@@ -239,6 +326,7 @@ function M.complete_tag()
 	local startcol = s + #name_hash + #name_type + 2
 	remember_offer(bufnr, row, col, line, startcol, items)
 	vim.fn.complete(startcol, items)
+	install_menu_keymaps(bufnr)
 end
 
 function M.try_complete()

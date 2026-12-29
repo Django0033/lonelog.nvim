@@ -80,9 +80,6 @@ local defaults = {
 		d12 = "<leader>ldz",
 		d20 = "<leader>ldt",
 		d100 = "<leader>ldc",
-
-		-- Tag completion (insert mode)
-		complete_tag = "<C-l>c",
 	},
 	picker = "auto",
 	sidebar = { width = 50 },

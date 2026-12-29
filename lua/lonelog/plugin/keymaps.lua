@@ -153,12 +153,6 @@ local function setup_keymaps()
 	map("i", "<C-l>h", function() h.insert_text("[Thread:|Open]", 7) end, { desc = "Insert thread tag" })
 	map("i", "<C-l>r", function() h.insert_text("[#N:|]", 3) end, { desc = "Insert reference tag" })
 	map("i", "<C-l>f", function() h.insert_text("[F:|]", 3) end, { desc = "Insert foe tag" })
-	map("i", cfg.get().keymaps.complete_tag, function()
-		local ok, err = pcall(require("lonelog.completion").complete_tag)
-		if not ok then
-			vim.notify("lonelog: " .. tostring(err), vim.log.levels.ERROR)
-		end
-	end, { desc = "Complete Lonelog tag" })
 
 	-- Visual mode
 	map("v", cfg.get().keymaps.oracle, function()

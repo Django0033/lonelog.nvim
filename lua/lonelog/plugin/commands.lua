@@ -59,13 +59,6 @@ local function register_commands()
 		require("lonelog.oracle").show_chaos_ui()
 	end, { nargs = 0, desc = "Open Chaos Factor UI" })
 
-	vim.api.nvim_create_user_command("LonelogCompleteTag", function()
-		local ok, err = pcall(require("lonelog.completion").complete_tag)
-		if not ok then
-			vim.notify("lonelog: " .. tostring(err), vim.log.levels.ERROR)
-		end
-	end, { nargs = 0, desc = "Trigger Lonelog tag autocomplete" })
-
 	-- Quick dice commands
 	for _, d in ipairs(h.QUICK_DICE) do
 		vim.api.nvim_create_user_command("Lonelog" .. d.cmd, function()

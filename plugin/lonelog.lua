@@ -70,6 +70,14 @@ vim.api.nvim_create_autocmd("TextChangedI", {
 	end,
 	desc = "Lonelog tag autocomplete",
 })
+vim.api.nvim_create_autocmd("CompleteDone", {
+	group = "LonelogCompletion",
+	pattern = "*",
+	callback = function()
+		require("lonelog.completion").complete_done()
+	end,
+	desc = "Restore Lonelog completion keymaps",
+})
 
 vim.api.nvim_create_augroup("LonelogFrontmatter", { clear = true })
 vim.api.nvim_create_autocmd("BufWritePre", {
