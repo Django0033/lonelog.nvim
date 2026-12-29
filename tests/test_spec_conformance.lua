@@ -124,6 +124,15 @@ end
 --- @param input string
 --- @return table|nil parsed, string|nil note
 local function run_dice_line(input)
+	local ok_oracle, oracle_notation = pcall(require, "lonelog.parsers.oracle")
+	if ok_oracle and type(oracle_notation) == "table"
+		and type(oracle_notation.parse_codes) == "function" then
+		local codes = oracle_notation.parse_codes(input)
+		if codes then
+			return { codes = codes }
+		end
+	end
+
 	local ok, module = pcall(require, "lonelog.parsers.roll")
 	if not ok or type(module) ~= "table" then
 		return nil, "no parser yet: lonelog.parsers.roll"

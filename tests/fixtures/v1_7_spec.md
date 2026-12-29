@@ -277,14 +277,15 @@ result: No, pero...
 
 ### core-oracle-verosimilitud
 source: core §Respuestas del oráculo (verosimilitud en la pregunta)
-expect: later
+expect: now
 category: prose
 input: ? ¿El nudo aguanta? (Probable)
-plausibility: Probable
+questions.0.text: ¿El nudo aguanta?
+questions.0.plausibility: Probable
 
 ### core-oracle-response-codes
 source: core §Respuestas del oráculo (códigos de respuesta)
-expect: later
+expect: now
 category: dice-line
 input: Y N Ya Na Yb Nb Yx Nx
 codes: Y, N, Ya, Na, Yb, Nb, Yx, Nx
