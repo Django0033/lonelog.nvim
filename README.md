@@ -451,7 +451,8 @@ a tag. Write the current form instead:
   ruined, or a thread that moved from Open to Closed show the state they are
   in.
 - The **progress command** reads the current value from that state instead of
-  matching the line, so the relative forms work.
+  matching the line, so the relative forms work; a relative record is
+  materialised as the resolved counter without adding its increment twice.
 - The **tag completion** offers the values already known for the element, not
   only the names.
 - The **session summary** builds its progress list from the resolved counters.

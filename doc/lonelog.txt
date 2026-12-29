@@ -485,8 +485,11 @@ Config key: highlight~
   The current value comes from the resolved state of the element, so
   relative counters work as well. If the tag is found and incomplete, its
   last mention is rewritten with the new absolute value, preserving any
-  pipe-separated metadata. If the tag is missing or already complete, a
-  fresh tag is inserted at the cursor with the specified max (or 5).
+  pipe-separated metadata. When that mention is itself a relative record
+  (e.g. [Clock:Sospecha+1]), it is materialised as the resolved counter
+  without adding its increment twice. If the tag is missing or already
+  complete, a fresh tag is inserted at the cursor with the specified max
+  (or 5).
 
   Tag format:
 >

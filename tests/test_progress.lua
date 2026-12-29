@@ -301,9 +301,10 @@ do
   local result = progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
   test("clock increments through a relative record", function()
     assert_eq(result.action, "incremented")
-    assert_eq(result.new_value, 4)
-    -- The relative record is the current one, so it carries the new counter.
-    assert_match(lines[2], "Clock:Sospecha 4/6")
+    assert_eq(result.new_value, 3)
+    -- The relative record already carries the increment, so it is written as
+    -- the resolved counter without adding the step again.
+    assert_match(lines[2], "Clock:Sospecha 3/6")
   end)
 end
 
@@ -312,10 +313,35 @@ do
   progress.increment_in_lines(lines, "CLOCK", "Sospecha", 6)
   local tags = require("lonelog.parsers.tags").parse_lines(lines)
   local states = require("lonelog.parsers.tag_state").resolve(tags)
-  test("the state after the increment reads 4 of 6", function()
+  test("the state after materialising the relative record reads 3 of 6", function()
     assert_eq(#states, 1)
-    assert_eq(states[1].counter.current, 4)
+    assert_eq(states[1].counter.current, 3)
     assert_eq(states[1].counter.max, 6)
+  end)
+end
+
+do
+  local lines = { "[Clock:Sospecha 3/5]", "[Clock:Sospecha+1]" }
+  local result = progress.increment_in_lines(lines, "CLOCK", "Sospecha", 5)
+  test("a relative record is materialised without counting its increment twice", function()
+    assert_eq(result.action, "incremented")
+    assert_eq(result.new_value, 4)
+    assert_match(lines[2], "Clock:Sospecha 4/5")
+    local states = require("lonelog.parsers.tag_state").resolve(
+      require("lonelog.parsers.tags").parse_lines(lines)
+    )
+    assert_eq(states[1].counter.current, 4)
+    assert_eq(states[1].counter.max, 5)
+  end)
+end
+
+do
+  local lines = { "[Timer:Dawn 4]", "[Timer:Dawn-1]" }
+  local result = progress.increment_in_lines(lines, "TIMER", "Dawn", nil)
+  test("a relative timer record is materialised without counting it twice", function()
+    assert_eq(result.action, "incremented")
+    assert_eq(result.new_value, 3)
+    assert_match(lines[2], "Timer:Dawn 3")
   end)
 end
 

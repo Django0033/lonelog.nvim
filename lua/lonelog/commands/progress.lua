@@ -184,22 +184,38 @@ local function increment_element(states, tags, type_key, name, max_default, line
     local current = state.counter.current or 0
     local max_val = state.counter.max
 
+    -- Does the element carry an absolute counter anywhere?
+    local has_absolute = false
+    for _, tag in ipairs(mentions) do
+      if tag.counter and tag.counter.kind == "absolute" then
+        has_absolute = true
+        break
+      end
+    end
+
+    local last = mentions[#mentions]
+    local last_is_relative = last and last.counter and last.counter.kind == "relative"
+
+    -- A relative record has already been applied to build the resolved
+    -- state. Materialise that state instead of adding the increment again.
+    if has_absolute and last_is_relative then
+      local line = write_counter(lines[last.line], last, counter_text(type_used, current, max_val))
+      return {
+        action = "incremented",
+        line_num = last.line,
+        new_value = current,
+        current = current,
+        max = max_val,
+        line = line,
+      }
+    end
+
     if not M.is_complete(type_used, current, max_val) then
       local new_value = (type_used == "TIMER") and (current - 1) or (current + 1)
 
-      -- Does the element carry an absolute counter anywhere?
-      local has_absolute = false
-      for _, tag in ipairs(mentions) do
-        if tag.counter and tag.counter.kind == "absolute" then
-          has_absolute = true
-          break
-        end
-      end
-
-      if has_absolute and #mentions > 0 then
+      if has_absolute and last then
         -- The last mention is the current record of the element: it carries
         -- the new counter, absolute, in the element's own form.
-        local last = mentions[#mentions]
         local line = write_counter(lines[last.line], last, counter_text(type_used, new_value, max_val))
         return {
           action = "incremented",
@@ -211,10 +227,9 @@ local function increment_element(states, tags, type_key, name, max_default, line
         }
       end
 
-      if #mentions > 0 then
+      if last then
         -- The element was only ever recorded relatively: the increment is
         -- appended as a relative record.
-        local last = mentions[#mentions]
         local delta = (type_used == "TIMER") and "-1" or "+1"
         local text = "[" .. (last.type_text or last.type) .. ":" .. state.name .. delta .. "]"
         return {
