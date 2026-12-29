@@ -1,5 +1,40 @@
 local M = {}
 
+local function trim(text)
+	return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local LEGACY_META_LABELS = {
+	reminder = "todo",
+	["house rule"] = "house",
+}
+
+---Parse the content of a meta note into label, normalized label and text.
+---@param content string Text inside the parentheses
+---@param line number|nil Line number of the note
+---@return table note { content, label?, normalized_label?, text, line }
+function M.parse_meta_note(content, line)
+	content = content or ""
+	local inner = trim(content)
+	local label, body = inner:match("^([a-z][a-z%s%-_]*):%s*(.*)$")
+	local note = {
+		content = content,
+		line = line,
+	}
+	if label then
+		label = trim(label):gsub("%s+", " ")
+		if label ~= "" then
+			local normalized = label:lower()
+			note.label = label
+			note.normalized_label = LEGACY_META_LABELS[normalized] or normalized
+			note.text = trim(body or "")
+			return note
+		end
+	end
+	note.text = inner
+	return note
+end
+
 local function classify(trimmed)
 	-- Note: `-` is a magic character in Lua patterns (lazy repetition operator).
 	-- Must escape literal dashes with `%-`.
@@ -79,14 +114,11 @@ function M.parse_prose(lines)
 			goto continue
 		end
 
-		-- Meta notes: (note: ...)
+		-- Meta notes: (label: text) or a bare (text)
 		if lt == "meta" then
 			local content = trimmed:match("^%((.-)%)$")
 			if content then
-				table.insert(result.meta_notes, {
-					content = content,
-					line = line_num,
-				})
+				table.insert(result.meta_notes, M.parse_meta_note(content, line_num))
 			end
 			goto continue
 		end
