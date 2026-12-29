@@ -580,7 +580,7 @@ scene_id: T1-S1
 
 ### scene-storyline-pov
 source: core §Estructura de escenas (POV al final)
-expect: later
+expect: now
 category: scene
 input: T2-S1 *Archivos de la ciudad* @(Jordan)
 type: thread
