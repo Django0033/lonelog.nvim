@@ -40,6 +40,8 @@ local test_cases = {
   { input = "S7.1 *Day 1: Forest*", expected_type = "sub", expected_id = "S7.1", expected_context = "Day 1: Forest" },
   { input = "T1-S1 *Lighthouse tower*", expected_type = "thread", expected_id = "T1-S1", expected_context = "Lighthouse tower" },
   { input = "T1+T2-S5 *Combined*", expected_type = "thread", expected_id = "T1+T2-S5", expected_context = "Combined" },
+  { input = "T2-S1 *Archivos de la ciudad* @(Jordan)", expected_type = "thread", expected_id = "T2-S1", expected_context = "Archivos de la ciudad", expected_pov = "Jordan" },
+  { input = "S1 *Tavern, evening* @(Alex)", expected_type = "main", expected_id = "S1", expected_context = "Tavern, evening", expected_pov = "Alex" },
   { input = "S10", expected_type = "main", expected_id = "S10", expected_context = nil },
 }
 
@@ -65,6 +67,10 @@ for _, tc in ipairs(test_cases) do
     end
     if result.context ~= tc.expected_context then
       table.insert(errors, string.format("context: got %s, expected %s", tostring(result.context), tostring(tc.expected_context)))
+      ok = false
+    end
+    if result.pov ~= tc.expected_pov then
+      table.insert(errors, string.format("pov: got %s, expected %s", tostring(result.pov), tostring(tc.expected_pov)))
       ok = false
     end
 
@@ -122,6 +128,18 @@ if order_ok then
   passed = passed + 1
 else
   failed = failed + 1
+end
+
+do
+  local scene = M.parse_scene("T2-S1 *City archives* @(Jordan)", 1)
+  local display = scene and M.format_scene_display(scene)
+  if display and display:find("Jordan", 1, true) then
+    print("PASS - scene display shows the POV character")
+    passed = passed + 1
+  else
+    print("FAIL - scene display does not show the POV character: " .. tostring(display))
+    failed = failed + 1
+  end
 end
 
 print()

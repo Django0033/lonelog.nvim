@@ -71,6 +71,13 @@ function M.parse_scene(line, line_num)
 	end
 	local start = string.find(line, scene_id, 1, true)
 	rest = line:sub(start + #scene_id)
+	local pov = rest:match("@%(([^%)]+)%)")
+	if pov then
+		pov = pov:match("^%s*(.-)%s*$")
+		if pov == "" then
+			pov = nil
+		end
+	end
 	-- Classify and create appropriate sort key
 	if scene_id:match("^T") then
 		local t1, s
@@ -89,6 +96,7 @@ function M.parse_scene(line, line_num)
 			scene_id = scene_id,
 			context = rest:match("%*(.-)%*"),
 			location = rest:match("%[L:([^%]]+)"),
+			pov = pov,
 			line = line_num,
 			raw = line,
 			sort_key = string.format("%06d.%06d", sort_t + 1000, tonumber(s) or 0),
@@ -101,6 +109,7 @@ function M.parse_scene(line, line_num)
 			scene_id = scene_id,
 			context = rest:match("%*(.-)%*"),
 			location = rest:match("%[L:([^%]]+)"),
+			pov = pov,
 			line = line_num,
 			raw = line,
 			sort_key = string.format("%06d.%02d", tonumber(num), string.byte(let) - 96),
@@ -113,6 +122,7 @@ function M.parse_scene(line, line_num)
 			scene_id = scene_id,
 			context = rest:match("%*(.-)%*"),
 			location = rest:match("%[L:([^%]]+)"),
+			pov = pov,
 			line = line_num,
 			raw = line,
 			sort_key = string.format("%06d.%06d", tonumber(num), tonumber(sub)),
@@ -124,6 +134,7 @@ function M.parse_scene(line, line_num)
 			scene_id = scene_id,
 			context = rest:match("%*(.-)%*"),
 			location = rest:match("%[L:([^%]]+)"),
+			pov = pov,
 			line = line_num,
 			raw = line,
 			sort_key = string.format("%06d.000", tonumber(scene_id:match("%d+"))),
@@ -138,6 +149,9 @@ function M.format_scene_display(scene)
 		table.insert(parts, " * " .. scene.context .. " *")
 	elseif scene.location then
 		table.insert(parts, " * " .. scene.location .. " *")
+	end
+	if scene.pov then
+		table.insert(parts, " @(" .. scene.pov .. ")")
 	end
 	return table.concat(parts, "")
 end
