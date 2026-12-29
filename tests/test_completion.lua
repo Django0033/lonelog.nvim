@@ -206,6 +206,27 @@ check("the name position still completes names", function()
 	end
 end)
 
+check("the name suggestion shows the element state across every occurrence", function()
+	local result = complete({
+		"[N:Jonah|friendly|wounded]",
+		"[N:Jonah|+hostile]",
+		"[N:Jonah|status:alert]",
+		"[N:",
+	}, 4, 3)
+	if not result then
+		error("the completion offered nothing", 0)
+	end
+	local menu
+	for _, item in ipairs(result.items) do
+		if item.word == "Jonah" then
+			menu = item.menu
+		end
+	end
+	if menu ~= "friendly, wounded, hostile, status: alert" then
+		error("unexpected Jonah menu: " .. tostring(menu), 0)
+	end
+end)
+
 print()
 print("=== Completion: menu navigation and fallback ===")
 print()

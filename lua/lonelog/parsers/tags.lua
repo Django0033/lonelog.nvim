@@ -99,7 +99,7 @@ local function consolidate_tags(tags)
 	return entries
 end
 
-local function format_resolved_state(state)
+function M.format_resolved_state(state)
 	if type(state) ~= "table" then
 		return nil
 	end
@@ -419,7 +419,7 @@ end
 function M.format_tag_display(tag, state)
 	local parts =
 		{ "L" .. tag.line .. " | " .. (tag.is_reference and "#" or "") .. "[" .. tag.type .. "] " .. tag.name }
-	local state_text = format_resolved_state(state)
+	local state_text = M.format_resolved_state(state)
 	if state_text then
 		table.insert(parts, " | state: " .. state_text)
 	else

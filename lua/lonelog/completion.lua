@@ -128,19 +128,24 @@ function M.refresh_completions(bufnr)
 			-- The type is indexed in upper case, the way it is written.
 			local type_key = tostring(tag.type):upper()
 			groups[type_key] = groups[type_key] or {}
-			if not groups[type_key][tag.name] then
-				groups[type_key][tag.name] = tag.tags
-			end
+			groups[type_key][tag.name] = true
 		end
 	end
 
 	-- The values known for every element: its plain values, its categories
-	-- with their members and its numeric fields.
+	-- with their members and its numeric fields. The same resolved state
+	-- gives the name completion its one-line summary of the element.
 	local states = require("lonelog.parsers.tag_state").resolve(tags)
-	local values = {}
+	local values, menus = {}, {}
 	for _, state in ipairs(states) do
 		local type_key = tostring(state.type):upper()
 		values[type_key] = values[type_key] or {}
+
+		local state_text = tags_mod.format_resolved_state(state)
+		if state_text then
+			menus[type_key] = menus[type_key] or {}
+			menus[type_key][state.name] = state_text
+		end
 
 		local list, seen = {}, {}
 		local function add(item)
@@ -172,10 +177,10 @@ function M.refresh_completions(bufnr)
 			table.insert(list, name)
 		end
 		table.sort(list)
-		fresh[type_key] = { names = list, tags_by_name = name_map }
+		fresh[type_key] = { names = list, menus = menus[type_key] or {} }
 	end
 	for type_key, name_map in pairs(values) do
-		fresh[type_key] = fresh[type_key] or { names = {}, tags_by_name = {} }
+		fresh[type_key] = fresh[type_key] or { names = {}, menus = {} }
 		fresh[type_key].values = name_map
 	end
 
@@ -314,8 +319,7 @@ function M.complete_tag()
 
 	local items = {}
 	for _, name in ipairs(matches) do
-		local tag_list = all.tags_by_name[name] or {}
-		local menu = #tag_list > 0 and table.concat(tag_list, ", ") or nil
+		local menu = all.menus[name]
 		table.insert(items, { word = name, menu = menu })
 	end
 

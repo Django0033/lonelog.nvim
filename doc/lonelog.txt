@@ -1397,7 +1397,8 @@ Names~
   1. Exact match (highest priority)
   2. Prefix match
   3. Alphabetical
-  The completion menu shows the tags already written for that name.
+  The completion menu shows the resolved state of the element across all
+  its occurrences (values, categories, numeric fields, counts and counters).
 
 Values~
   Substring matches over the resolved state of the element: plain
