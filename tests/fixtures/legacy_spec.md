@@ -64,7 +64,7 @@ count: X/Y
 
 ### legacy-line-gen-prefix
 source: Appendix E, line forms table, row 5 (gen: Nombre -> resultado)
-expect: later
+expect: now
 category: table
 input: gen: Nombre -> resultado
 name: Nombre

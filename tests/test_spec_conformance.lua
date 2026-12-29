@@ -241,31 +241,39 @@ local function run_scene(input)
 	return scenes.parse_scene(input, 1) or {}
 end
 
---- Parse a table line: a definition header, a result line or a table row.
+--- Parse a table line: a result line, a definition header, an axis result or
+--- a table row.
 --- @param input string
 --- @return table
 local function run_table(input)
 	local tables = require("lonelog.parsers.tables")
-	if input:match("^%s*tbl:") then
-		local out = {}
-		local roll = tables.parse_roll_line(input)
-		if roll then
-			out.name = roll.name
-			out.dice = roll.dice
-			out.value = roll.value
-		else
-			local header = tables.parse_header(input)
-			if header then
-				out.name = header.name
-				out.dice = header.dice
-				out.options = header.options
-			end
-		end
-		return out
+	local trimmed = input:match("^%s*(.-)%s*$") or input
+
+	local result = tables.parse_result_line(trimmed)
+	if result then
+		return result
 	end
-	local min, max, text = input:match("^(%d+)%s*%-%s*(%d+)%s*:%s*(.+)$")
+
+	if trimmed:match("^%s*tbl:") or trimmed:match("^%s*gen:") then
+		local header = tables.parse_header(trimmed)
+		if header then
+			return {
+				name = header.name,
+				dice = header.dice,
+				options = header.options,
+			}
+		end
+		return {}
+	end
+
+	local axis = tables.parse_axis_line(trimmed)
+	if axis then
+		return axis
+	end
+
+	local min, max, text = trimmed:match("^(%d+)%s*%-%s*(%d+)%s*:%s*(.+)$")
 	if not min then
-		min, text = input:match("^(%d+)%s*:%s*(.+)$")
+		min, text = trimmed:match("^(%d+)%s*:%s*(.+)$")
 		max = min
 	end
 	if not min then

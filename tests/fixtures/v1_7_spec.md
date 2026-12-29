@@ -607,7 +607,7 @@ meta_notes.0.content: note: las storylines T1 y T2 se fusionan
 
 ### table-result-line
 source: core §Tablas y generadores (línea de resultado)
-expect: later
+expect: now
 category: table
 input: tbl: Botín d100=42 -> Espada rota
 name: Botín
@@ -628,7 +628,7 @@ options.3: Escalofriante
 
 ### table-result-arrow
 source: core §Tablas y generadores (línea con flecha)
-expect: later
+expect: now
 category: table
 input: tbl: Ánimo -> Escalofriante
 name: Ánimo
@@ -689,7 +689,7 @@ text: Algo te sigue
 
 ### table-multi-axis-header
 source: core §Tablas y generadores (bloque multi-eje)
-expect: later
+expect: now
 category: table
 input: tbl: NPC Role (d6) [Guardia, Mercader, Erudito, Mendigo, Noble, Sacerdote]
 name: NPC Role
@@ -703,7 +703,7 @@ options.5: Sacerdote
 
 ### table-multi-axis-result
 source: core §Tablas y generadores (bloque multi-eje)
-expect: later
+expect: now
 category: table
 input: tbl: NPC Role: d6=2 -> Mercader
 name: NPC Role
@@ -713,7 +713,7 @@ result: Mercader
 
 ### table-multi-axis-trait
 source: core §Tablas y generadas (bloque multi-eje, eje Trait)
-expect: later
+expect: now
 category: table
 input: Trait: d6=6 -> Obsesivo
 axis: Trait
@@ -723,7 +723,7 @@ result: Obsesivo
 
 ### table-multi-axis-want
 source: core §Tablas y generadas (bloque multi-eje, eje Want)
-expect: later
+expect: now
 category: table
 input: Want: d6=4 -> Conocimiento
 axis: Want
@@ -754,7 +754,7 @@ options.2: La sala cerrada
 
 ### table-available-set-result
 source: core §Tablas y generadores (conjunto filtrado con resultado)
-expect: later
+expect: now
 category: table
 input: tbl: Pistas Disponibles -> La carta rasgada
 name: Pistas Disponibles
