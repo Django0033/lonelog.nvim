@@ -214,9 +214,10 @@ do
     "d: -> [N:Guardia|alerta] [F:Jefe|HP 10]",
   }
   local roster = M.collect_roster(lines, 1, 2)
-  check("roster: ignores NPC tag", #roster, 1)
-  if #roster >= 1 then
-    check("roster: only F tag collected", roster[1].type, "F")
+  check("roster: includes NPC ally tag", #roster, 2)
+  if #roster >= 2 then
+    check("roster: N tag collected", roster[1].type, "N")
+    check("roster: F tag collected", roster[2].type, "F")
   end
 end
 
@@ -316,13 +317,13 @@ do
     { type = "F", name = "Jefe", field = "HP 12" },
   }
   local line = M.build_roster_line(2, roster)
-  local expected = "R2 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12]"
+  local expected = "Rd2 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12]"
   check("roster line: formats correctly", line, expected)
 end
 
 do
   local line = M.build_roster_line(5, {})
-  check("roster line: empty roster", line, "R5 Roster: ")
+  check("roster line: empty roster", line, "Rd5 Roster: ")
 end
 
 do
@@ -331,7 +332,7 @@ do
     { type = "F", name = "arana", field = "fea" },
   }
   local line = M.build_roster_line(2, roster)
-  local expected = "R2 Roster: [PC:django|guapo] [F:arana|fea]"
+  local expected = "Rd2 Roster: [PC:django|guapo] [F:arana|fea]"
   check("roster line: descriptive fields without HP", line, expected)
 end
 
@@ -342,6 +343,71 @@ end
 check("insert_round exists", type(M.insert_round), "function")
 
 -- ============================================================
+
+
+-- ============================================================
+-- v1.2: Rd# round markers and inline blocks
+-- ============================================================
+
+do
+  local lines = {
+    "S9 *Dockside ambush* [COMBAT] [PC:Alex|HP 12]",
+    "Rd1",
+    "[/COMBAT]",
+  }
+  local s, e = M.find_combat_block(lines, 2)
+  check("v1.2: inline combat block start/end", s == 1 and e == 3, true)
+end
+
+do
+  local lines = { "Rd1", "Rd3", "Rd4 Roster: [PC:Kael|HP 8]" }
+  local n = M.find_highest_round(lines, 1, 3)
+  check("v1.2: highest Rd round marker", n, 4)
+end
+
+do
+  local lines = {
+    "Rd1",
+    "@ Attack",
+    "d: hit -> [F:Jefe|HP 12|pos:Cercano] [F:Matón|HP 3|dead]",
+    "",
+  }
+  local roster = M.collect_roster(lines, 1, 4)
+  check("v1.2: multiple combatants and fields in roster", #roster, 1)
+  if #roster >= 1 then
+    check("v1.2: roster field first", roster[1].field, "HP 12")
+    check("v1.2: roster preserves fields", roster[1].fields and roster[1].fields[2], "pos:Cercano")
+  end
+end
+
+do
+  local lines = {
+    "Rd1",
+    "[F:Matón|HP-6|dead]",
+    "[F:Otro|HP 0]",
+  }
+  local roster = M.collect_roster(lines, 1, 3)
+  check("v1.2: dead condition in later field excluded", #roster, 0)
+end
+
+do
+  local lines = {
+    "Rd1",
+    "[PC:Kael|HP 8] [N:Jordan|HP 4] [F:Jefe|HP 12]",
+  }
+  local roster = M.collect_roster(lines, 1, 2)
+  check("v1.2: roster collects every tag on a line", #roster, 3)
+end
+
+do
+  local roster = {
+    { type = "PC", name = "Kael", fields = { "HP 8" } },
+    { type = "F", name = "Jefe", fields = { "HP 12", "pos:Cercano" } },
+  }
+  local line = M.build_roster_line(2, roster)
+  check("v1.2: roster line uses Rd and keeps all fields", line,
+    "Rd2 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12|pos:Cercano]")
+end
 
 print()
 print(string.format("RESULTS: %d passed, %d failed", passed, failed))
