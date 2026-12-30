@@ -794,22 +794,23 @@ Config key: highlight~
 
    :LonelogDungeonStatus " Insert or update the dungeon status block
 
-   Scans the entire buffer for |R:| tags and groups them under a
-   |=== Dungeon Status ===| header for a quick at-a-glance snapshot of
-   dungeon exploration state.
+   Scans the entire buffer for |R:| tags and groups them in a
+   |[DUNGEON STATUS]| / |[/DUNGEON STATUS]| block for a quick at-a-glance
+   snapshot of dungeon exploration state.
 
-   If a |=== Dungeon Status ===| block already exists, its content is
+   If a |[DUNGEON STATUS]| block already exists (the legacy
+   |=== Dungeon Status ===| header is still read), its content is
    replaced with the current list of room tags. If not, the block is
    inserted at the beginning of the buffer.
 
-   Room tags (|[R:ID|state|...]|) are collected from anywhere in the
+   Room tags (|[R:ID|status:...|...]|) are collected from anywhere in the
    buffer. If the same room ID appears multiple times, the most recent
    version is kept. Tags are sorted by numeric ID.
 
    Reference tags (|[#R:ID]|) and other tag types (|[N:]|, |[F:]|, etc.)
    are ignored.
 
-   If any room tag has an |exits| field (e.g. |exits N:R3, S:R2|), the
+   If any room tag has an |exits| field (e.g. |exits:N R3, S R2|), the
    block is extended with a |--- Map ---| section that renders the room
    graph as ASCII arrows. Each room appears once, with forward chains
    on one line and back-references on separate lines.
@@ -820,17 +821,18 @@ Config key: highlight~
 
    Example - after inserting in a buffer with interconnected rooms: >
 
-    === Dungeon Status ===
-    [R:1|cleared|entry cave|exits N:R3]
-    [R:2|active|barracks]
-    [R:3|cleared|armory|exits S:R1, E:R4]
-    [R:4|unexplored|storage|exits W:R3]
+    [DUNGEON STATUS]
+    [R:1|status:cleared|entry cave|exits:N R3]
+    [R:2|status:active|barracks]
+    [R:3|status:cleared|armory|exits:S R1, E R4]
+    [R:4|status:unexplored|storage|exits:W R3]
 
     --- Map ---
     R1 (entry cave) --N--> R3 (armory) --E--> R4 (storage)
     R2 (barracks)
     R3 <--S-- R1 (entry cave)
     R4 <--W-- R3 (armory)
+    [/DUNGEON STATUS]
 <
 
 4.19 Room Navigation                                          *:LonelogRoomGo*
@@ -843,7 +845,7 @@ Config key: highlight~
 
    Example - cursor on a line containing: >
 
-     [R:3|active|almacen|exits N:R1, S:R2]
+     [R:3|status:active|almacen|exits:N R1, S R2]
 
    <
    Running |:LonelogRoomGo| shows:
@@ -852,6 +854,9 @@ Config key: highlight~
      S -> R2 (active, armory)
 
    <
+   The v1.2 exits syntax |exits:N R2, E R3 secret|, directionless
+   entries |exits:R4, R6| and legacy |exits N:R1| are all accepted.
+
    Selecting an entry jumps to that room's line and centers the view.
 
    If the destination room tag is not found in the buffer, a warning is
@@ -870,7 +875,7 @@ Config key: highlight~
 
    Example - cursor on a line containing: >
 
-     [R:3|cleared,looted|almacen]
+     [R:3|status:cleared, looted|almacen]
 
    <
    Running |:LonelogRoomState| shows:
@@ -884,9 +889,13 @@ Config key: highlight~
    <
    Selecting |active| updates the tag to:
    >
-     [R:3|cleared,looted,active|almacen]
+     [R:3|status:cleared, looted, active|almacen]
 
    <
+   Other fields such as |level:|, descriptions and |exits:| keep their
+   place. Legacy positional room tags (|cleared,looted|) are still read
+   and written in their old shape.
+
    If the current line has no room tag, a notice is shown.
 
 4.21 Combat Status                                      *:LonelogCombatStatus*
@@ -1540,14 +1549,15 @@ add-ons are enabled:
   @ Abro la puerta
   ? Esta cerrada?
   -> No (d6=5) => La puerta se abre.
-  [R:4|active|almacen|exits N:R1, S:R2]
+  [R:4|status:active|almacen|exits:N R1, S R2]
 <
-  [R:ID|state|desc|exits]  - Room tag
+  [R:ID|status:state|desc|exits]  - Room tag (fields in any order)
     States: unexplored, active, cleared, looted, locked, trapped, safe,
             collapsed
-  [R:ID|cleared, looted]   - Update room state
-  exits N:R2, E:R3          - Room connections
-  [Clock:Antorcha X]        - Light source tracking
+  [R:ID|status:cleared, looted]   - Update room state
+  exits:N R2, E R3 secret         - Room connections (directionless: R4, R6)
+  [DUNGEON STATUS] ... [/DUNGEON STATUS] - Status snapshot block
+  [Clock:Antorcha X]              - Light source tracking
 
 10.3 Resources add-on                                *lonelog-addon-resources*
 >

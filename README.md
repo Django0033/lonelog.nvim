@@ -280,6 +280,8 @@ Combat uses `Rd#` round markers and `Rd# Roster:` snapshots, supports inline `[C
 
 ### Dungeon add-on keymaps
 
+Dungeon uses `status:`/`exits:` categories (`[R:3|status:cleared|hall|exits:N R2]`), supports v1.2 `exits:` syntax and `[DUNGEON STATUS]` blocks.
+
 | Key | Action |
 |-----|--------|
 | `<leader>lxd` | Insert/update dungeon status block |
