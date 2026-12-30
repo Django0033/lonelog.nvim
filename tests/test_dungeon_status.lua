@@ -186,11 +186,11 @@ do
 	local lines = M.build_status_block(tags)
 	check("build: single tag count", #lines, 5)
 	if #lines >= 5 then
-		check("build: header", lines[1], "=== Dungeon Status ===")
+		check("build: header", lines[1], "[DUNGEON STATUS]")
 		check("build: tag line", lines[2], "[R:1|cleared]")
 		check("build: map header", lines[3], "--- Map ---")
 		check("build: map line", lines[4], "R1")
-		check("build: closing", lines[5], "===")
+		check("build: closing", lines[5], "[/DUNGEON STATUS]")
 	end
 end
 
@@ -202,13 +202,13 @@ do
 	local lines = M.build_status_block(tags)
 	check("build: multiple tags count", #lines, 7)
 	if #lines >= 7 then
-		check("build: header", lines[1], "=== Dungeon Status ===")
+		check("build: header", lines[1], "[DUNGEON STATUS]")
 		check("build: first tag", lines[2], "[R:1|cleared,looted|entry cave]")
 		check("build: second tag", lines[3], "[R:2|active|barracks]")
 		check("build: map header", lines[4], "--- Map ---")
 		check("build: map r1", lines[5], "R1 (entry cave)")
 		check("build: map r2", lines[6], "R2 (barracks)")
-		check("build: closing", lines[7], "===")
+		check("build: closing", lines[7], "[/DUNGEON STATUS]")
 	end
 end
 
@@ -217,8 +217,8 @@ do
 	local lines = M.build_status_block(tags)
 	check("build: empty tags", #lines, 2)
 	if #lines >= 2 then
-		check("build: only header", lines[1], "=== Dungeon Status ===")
-		check("build: closing", lines[2], "===")
+		check("build: only header", lines[1], "[DUNGEON STATUS]")
+		check("build: closing", lines[2], "[/DUNGEON STATUS]")
 	end
 end
 
@@ -393,6 +393,62 @@ do
 	local info = M.get_room_info(tags)
 	local map = M.build_ascii_map(tags, info)
 	check("map: empty tags", #map, 0)
+end
+
+
+-- ============================================================
+-- v1.2 bracket status block and field order
+-- ============================================================
+
+do
+	local lines = {
+		"[DUNGEON STATUS]",
+		"[R:1|status:cleared]",
+		"[/DUNGEON STATUS]",
+	}
+	local s, e = M.find_existing_block(lines)
+	check("v1.2 find: bracketed block exists", s ~= nil, true)
+	if s then
+		check("v1.2 find: header at line 1", s, 1)
+		check("v1.2 find: closing at line 3", e, 3)
+	end
+end
+
+do
+	local lines = {
+		"[DUNGEON STATUS] [R:1|status:cleared] [/DUNGEON STATUS]",
+	}
+	local s, e = M.find_existing_block(lines)
+	check("v1.2 find: inline bracketed block", s == 1 and e == 1, true)
+end
+
+do
+	local tags = {
+		{ id = "3", raw = "[R:3|exits:N R2, E R3|status:active|almacen]" },
+	}
+	local info = M.get_room_info(tags)
+	check("v1.2 info: description after categories", info["3"] and info["3"].desc, "almacen")
+	check("v1.2 info: exits parsed", info["3"] and info["3"].exits and #info["3"].exits, 2)
+end
+
+do
+	local tags = {
+		{ id = "8", raw = "[R:8|level:2|status:active]" },
+	}
+	local info = M.get_room_info(tags)
+	check("v1.2 info: level is not description", info["8"] and info["8"].desc, nil)
+end
+
+do
+	local tags = {
+		{ id = "1", raw = "[R:1|status:cleared|entry cave|exits:N R3]" },
+		{ id = "3", raw = "[R:3|status:cleared|armory|exits:E R4]" },
+		{ id = "4", raw = "[R:4|status:unexplored|storage]" },
+	}
+	local info = M.get_room_info(tags)
+	local map = M.build_ascii_map(tags, info)
+	check("v1.2 map: v1.2 exits resolve", map[2],
+		"R1 (entry cave) --N--> R3 (armory) --E--> R4 (storage)")
 end
 
 -- ============================================================

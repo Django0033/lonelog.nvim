@@ -50,6 +50,24 @@ function M.find_frontmatter_end(lines)
 end
 
 function M.find_existing_block(lines)
+	local start_line
+	for i = 1, #lines do
+		local line = lines[i]
+		local has_start = line:find("[DUNGEON STATUS]", 1, true) ~= nil
+		local has_end = line:find("[/DUNGEON STATUS]", 1, true) ~= nil
+		if has_start then
+			start_line = i
+			if has_end then
+				return i, i
+			end
+		elseif start_line and has_end then
+			return start_line, i
+		end
+	end
+	if start_line then
+		return start_line, start_line
+	end
+
 	for i = 1, #lines do
 		if lines[i]:match("^=== Dungeon Status ===$") then
 			for j = i + 1, #lines do
@@ -63,35 +81,60 @@ function M.find_existing_block(lines)
 	return nil, nil
 end
 
+local function split_fields(inner)
+	local fields = {}
+	local start = 1
+	while true do
+		local pos = inner:find("|", start, true)
+		if not pos then
+			table.insert(fields, inner:sub(start))
+			break
+		end
+		table.insert(fields, inner:sub(start, pos - 1))
+		start = pos + 1
+	end
+	return fields
+end
+
 function M.get_room_info(room_tags)
+	local room_nav = require("lonelog.addons.dungeon.room_nav")
 	local info_by_id = {}
 	for _, tag in ipairs(room_tags) do
 		local inner = tag.raw:match("^%[R:(.*)%]$")
-		if not inner then
-			goto continue
-		end
-		local fields = {}
-		for field in inner:gmatch("([^|]+)") do
-			table.insert(fields, field)
-		end
-		local entry = {}
-		if fields[3] and not fields[3]:match("^exits") then
-			entry.desc = fields[3]
-		end
-		for _, field in ipairs(fields) do
-			local exits_str = field:match("^exits%s+(.+)$")
-			if exits_str then
-				entry.exits = {}
-				for pair in exits_str:gmatch("([^,]+)") do
-					local dir, id = pair:match("^%s*(%a+)%s*:%s*R?(.-)%s*$")
-					if dir and id and id ~= "" then
-						table.insert(entry.exits, { dir = dir:upper(), id = id })
-					end
+		if inner then
+			local fields = split_fields(inner)
+			local entry = {}
+
+			local has_status = false
+			for index = 2, #fields do
+				if fields[index]:match("^status:") then
+					has_status = true
+					break
 				end
 			end
+
+			local exits = room_nav.parse_exits(tag.raw)
+			if #exits > 0 then
+				entry.exits = exits
+			end
+
+			if has_status then
+				for index = 2, #fields do
+					local field = fields[index]
+					if field ~= "" and not field:match("^%a[%w_%-]*:") then
+						entry.desc = field
+						break
+					end
+				end
+			else
+				-- Legacy positional shape: field 2 is the state, field 3 the
+				-- description unless it is an exits field.
+				if fields[3] and not fields[3]:match("^exits") then
+					entry.desc = fields[3]
+				end
+			end
+			info_by_id[tag.id] = entry
 		end
-		info_by_id[tag.id] = entry
-		::continue::
 	end
 	return info_by_id
 end
@@ -106,11 +149,11 @@ local function walk_forward(id, line_parts, placed, room_info, root_lines, back_
 		if placed[exit.id] then
 			local dest_info = room_info[exit.id]
 			local dest_name = dest_info and dest_info.desc or "?"
-			table.insert(back_lines, "R" .. id .. " <--" .. exit.dir .. "-- R" .. exit.id .. " (" .. dest_name .. ")")
+			table.insert(back_lines, "R" .. id .. " <--" .. (exit.dir or "?") .. "-- R" .. exit.id .. " (" .. dest_name .. ")")
 		else
 			placed[exit.id] = true
 			local dest_info = room_info[exit.id]
-			local arrow = " --" .. exit.dir .. "--> R" .. exit.id
+			local arrow = " --" .. (exit.dir or "?") .. "--> R" .. exit.id
 			if dest_info and dest_info.desc then
 				arrow = arrow .. " (" .. dest_info.desc .. ")"
 			elseif not dest_info then
@@ -178,14 +221,14 @@ function M.build_status_block(room_tags)
 	local room_info = M.get_room_info(room_tags)
 	local map_lines = M.build_ascii_map(room_tags, room_info)
 	local first_map = #room_tags + 2
-	local lines = { "=== Dungeon Status ===" }
+	local lines = { "[DUNGEON STATUS]" }
 	for _, tag in ipairs(room_tags) do
 		table.insert(lines, tag.raw)
 	end
 	for _, line in ipairs(map_lines) do
 		table.insert(lines, line)
 	end
-	table.insert(lines, "===")
+	table.insert(lines, "[/DUNGEON STATUS]")
 	return lines
 end
 
