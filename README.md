@@ -290,6 +290,8 @@ Dungeon uses `status:`/`exits:` categories (`[R:3|status:cleared|hall|exits:N R2
 
 ### Resources add-on keymaps
 
+Resources use `×N` inventory counts, owner-based wealth tags (`[Wealth:Kael|Gold 45]`), the `d12→d10→d8→d6→d4→depleted` supply chain, and `[RESOURCES] ... [/RESOURCES]` snapshots.
+
 | Key | Action |
 |-----|--------|
 | `<leader>lrr` | Insert resources status block |

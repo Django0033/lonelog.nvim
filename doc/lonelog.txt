@@ -992,7 +992,7 @@ Normal mode keymaps~
   <leader>ltr    Insert reference tag          [#N:|]
   <leader>ltf    Insert foe tag                [F:|]
   <leader>lti    Insert inventory tag          [Inv:|]
-  <leader>ltw    Insert wealth tag             [Wealth:Gold 0]
+  <leader>ltw    Insert wealth tag             [Wealth:|Gold 0]
   <leader>ltm    Insert room tag (*)            [R:|]
 
   (*) Requires the respective add-on to be enabled (see |lonelog-config|).
@@ -1561,14 +1561,16 @@ add-ons are enabled:
 
 10.3 Resources add-on                                *lonelog-addon-resources*
 >
-  [Inv:Objeto|cantidad|propiedades]
-  [Wealth:Oro 45|Plata 12]
+  [Inv:Objeto|×3|propiedades]
+  [Wealth:Kael|Gold 45|Silver 12]
   [PC:Kael|Supply d8|Ammo d6]
+  [RESOURCES] [PC:Kael|Supply d6] [Wealth:Kael|Gold 45] [Inv:Objeto|×3] [/RESOURCES]
 <
-  [Inv:]       - Inventory item with quantity
-  [Wealth:]    - Currency tracking
-  Supply dN    - Usage dice (d12->d10->d8->d6->d4->exhausted)
-  --- RESOURCES ---   - Resource status block
+  [Inv:]       - Inventory item with ×N count and properties
+  [Wealth:]    - Currency tracking; the name is the owner
+  Supply dN    - Usage die (d12→d10→d8→d6→d4→depleted)
+  [RESOURCES] / [/RESOURCES] - Resource status block
+  [Inv:Slot N|contenido] - Slot-based inventory (range empty/vacío)
 
 ==============================================================================
 11. TIPS AND WORKFLOWS                                          *lonelog-tips*
