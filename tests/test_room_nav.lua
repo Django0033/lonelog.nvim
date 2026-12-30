@@ -204,6 +204,59 @@ do
 	package.loaded["lonelog.ui"] = old_ui
 end
 
+
+-- ============================================================
+-- v1.2 exits syntax
+-- ============================================================
+
+do
+	local result = M.parse_exits("[R:3|status:active|almacen|exits:N R2, E R3]")
+	check_table("v1.2 parse_exits: basic", result, {
+		{ dir = "N", id = "2" },
+		{ dir = "E", id = "3" },
+	})
+end
+
+do
+	local result = M.parse_exits("[R:3|status:active|exits:E R9 secret]")
+	check_table("v1.2 parse_exits: exit with description", result, {
+		{ dir = "E", id = "9" },
+	})
+	if result[1] then
+		check("v1.2 parse_exits: description kept", result[1].desc, "secret")
+	end
+end
+
+do
+	local result = M.parse_exits("[R:5|status:unexplored|exits:R4, R6, R7]")
+	check_table("v1.2 parse_exits: directionless", result, {
+		{ id = "4" },
+		{ id = "6" },
+		{ id = "7" },
+	})
+end
+
+do
+	local result = M.parse_exits("[R:3|status:active|exits:+E R7 secret]")
+	check_table("v1.2 parse_exits: additive exit", result, {
+		{ dir = "E", id = "7" },
+	})
+	if result[1] then
+		check("v1.2 parse_exits: additive description", result[1].desc, "secret")
+	end
+end
+
+do
+	local lines = {
+		"[DUNGEON STATUS] [R:1|status:cleared] [R:2|status:active|exits:N R1] [/DUNGEON STATUS]",
+	}
+	local rooms = M.collect_room_data(lines)
+	local count = 0
+	for _ in pairs(rooms) do count = count + 1 end
+	check("v1.2 collect: every room tag on a line", count, 2)
+	check("v1.2 collect: second room exits", rooms["2"] and #rooms["2"].exits, 1)
+end
+
 -- ============================================================
 
 print()
