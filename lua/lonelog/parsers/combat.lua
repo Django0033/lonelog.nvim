@@ -1,12 +1,16 @@
 local M = {}
 
+local function trim(text)
+	return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
 --- Check if a stats field indicates death.
 --- A combatant is dead if the field starts with "dead" (case-insensitive)
 --- or matches `HP N` where N ≤ 0.
 ---@param field string
 ---@return boolean
 function M.is_dead(field)
-	local lower = field:lower()
+	local lower = tostring(field or ""):lower()
 	if lower:match("^dead") then
 		return true
 	end
@@ -17,85 +21,110 @@ function M.is_dead(field)
 	return false
 end
 
---- Parse a single combatant tag from a line.
----@param line string
----@return table|nil
-local function parse_combatant(line)
-	local pc_name, pc_field = line:match("%[PC:([^|]+)%|([^|%]]+)")
-	if pc_name then
-		return {
-			type = "PC",
-			name = pc_name,
-			stats = { pc_field },
-			line = 0,
-		}
+local function is_dead_fields(fields)
+	for _, field in ipairs(fields or {}) do
+		if M.is_dead(field) then
+			return true
+		end
 	end
-	local foe_name, foe_field = line:match("%[F:([^|]+)%|([^|%]]+)")
-	if foe_name then
-		return {
-			type = "foe",
-			name = foe_name,
-			stats = { foe_field },
-			line = 0,
-		}
+	return false
+end
+
+local function split_fields(content)
+	local fields = {}
+	for part in content:gmatch("[^|]+") do
+		table.insert(fields, trim(part))
+	end
+	return fields
+end
+
+local function map_tag_type(tag_type)
+	local upper = tostring(tag_type or ""):upper()
+	if upper == "PC" then
+		return "PC"
+	end
+	if upper == "N" then
+		return "N"
+	end
+	if upper == "F" then
+		return "foe"
 	end
 	return nil
 end
 
+--- Build a combatant entry from a `[TYPE:Name|fields...]` tag content.
+---@param tag_type string
+---@param content string
+---@param line_num number
+---@return table|nil
+local function parse_combatant(tag_type, content, line_num)
+	local mapped = map_tag_type(tag_type)
+	if not mapped then
+		return nil
+	end
+	local fields = split_fields(content)
+	local name = trim(fields[1] or "")
+	if name == "" then
+		return nil
+	end
+	local stats = {}
+	for index = 2, #fields do
+		table.insert(stats, fields[index])
+	end
+	return {
+		type = mapped,
+		name = name,
+		stats = stats,
+		line = line_num or 0,
+		is_dead = is_dead_fields(stats),
+	}
+end
+
 --- Update an existing combatant's stats or insert a new one.
 ---@param combatants table[]
----@param tag_line string
+---@param tag_type string
+---@param content string
 ---@param line_num number
-local function update_combatant(combatants, tag_line, line_num)
-	local parsed = parse_combatant(tag_line)
+local function update_combatant(combatants, tag_type, content, line_num)
+	local parsed = parse_combatant(tag_type, content, line_num)
 	if not parsed then
 		return
 	end
 	for _, c in ipairs(combatants) do
 		if c.name == parsed.name and c.type == parsed.type then
 			c.stats = parsed.stats
-			c.line = line_num
-			c.is_dead = M.is_dead(c.stats[1] or "")
+			c.line = parsed.line
+			c.is_dead = parsed.is_dead
 			return
 		end
 	end
-	parsed.line = line_num
-	parsed.is_dead = M.is_dead(parsed.stats[1] or "")
 	table.insert(combatants, parsed)
 end
 
---- Parse a roster line like "R1 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12]"
---- and add new combatants (excluding dead entries).
+--- Parse every combatant tag in a piece of text.
+---@param text string
+---@param combatants table[]
+---@param line_num number
+local function parse_tags(text, combatants, line_num)
+	for tag_type, content in text:gmatch("%[([%a]+):([^%]]+)%]") do
+		if map_tag_type(tag_type) then
+			update_combatant(combatants, tag_type, content, line_num)
+		end
+	end
+end
+
+--- Parse a roster line like "Rd1 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12]"
+--- and add/update living combatants (dead entries excluded).
 ---@param line string
 ---@param combatants table[]
 ---@param line_num number
 local function parse_roster_line(line, combatants, line_num)
-	local roster = {}
-	for tag in line:gmatch("%[([^%]]+)%]") do
-		local t, name, field = tag:match("^(%w+):([^|]+)%|(.+)$")
-		if t then
-			table.insert(roster, { type = t, name = name, field = field })
-		end
-	end
-	for _, entry in ipairs(roster) do
-		if not M.is_dead(entry.field) then
-			local mapped_type = entry.type == "PC" and "PC" or "foe"
-			local found = false
-			for _, c in ipairs(combatants) do
-				if c.name == entry.name and c.type == mapped_type then
-					found = true
-					break
-				end
-			end
-			if not found then
-				local stats = { entry.field }
-				table.insert(combatants, {
-					type = mapped_type,
-					name = entry.name,
-					stats = stats,
-					is_dead = M.is_dead(stats[1] or ""),
-					line = line_num,
-				})
+	for tag_type, content in line:gmatch("%[([%a]+):([^%]]+)%]") do
+		local mapped = map_tag_type(tag_type)
+		if mapped then
+			local parsed = parse_combatant(tag_type, content, line_num)
+			if parsed and not parsed.is_dead then
+				update_combatant(combatants, tag_type, content, line_num)
 			end
 		end
 	end
@@ -114,87 +143,97 @@ local function classify_action(line)
 	if line:match("^%*") then
 		return "note"
 	end
-	if line:match("%[PC:[^%]]+%]") or line:match("%[F:[^%]]+%]") then
+	if line:match("%[PC:[^%]]+%]") or line:match("%[F:[^%]]+%]")
+		or line:match("%[N:[^%]]+%]") then
 		return "tag"
 	end
 	return "action"
 end
 
---- Parse a single combat block from start_line to end_line (inclusive).
----@param lines string[]
----@param start_line number
----@param end_line number|nil
----@return table
-local function parse_combat_block(lines, start_line, end_line)
-	local block = {
+local function new_block(start_line)
+	return {
 		start_line = start_line,
-		end_line = end_line,
+		end_line = nil,
 		current_round = 0,
-		is_closed = end_line ~= nil,
+		is_closed = false,
 		combatants = {},
 		rounds = {},
 		actions = {},
 	}
-
-	for i = start_line, end_line or #lines do
-		local line = lines[i]
-		if not line then
-			break
-		end
-
-		-- Skip delimiter lines (block start/end)
-		if line:match("^%[COMBAT%]$") or line:match("^%[/COMBAT%]$") then
-			goto continue
-		end
-
-		-- Roster line (includes round marker)
-		if line:match("^R%d+ Roster:") then
-			parse_roster_line(line, block.combatants, i)
-			if #block.rounds > 0 then
-				table.insert(block.rounds[#block.rounds].roster_lines, i)
-			end
-			goto continue
-		end
-
-		-- Round marker
-		local round_num = line:match("^R(%d+)")
-		if round_num then
-			local n = tonumber(round_num)
-			if n then
-				block.current_round = math.max(block.current_round, n)
-				table.insert(block.rounds, { number = n, line = i, roster_lines = {} })
-			end
-			goto continue
-		end
-
-		-- Tag / combatant update
-		local tag_match = line:match("%[PC:[^%]]+%]") or line:match("%[F:[^%]]+%]")
-		if tag_match then
-			update_combatant(block.combatants, tag_match, i)
-		end
-
-		-- Action classification (for all non-delimiter, non-round, non-blank lines)
-		if line ~= "" then
-			table.insert(block.actions, {
-				type = classify_action(line),
-				content = line,
-				line = i,
-			})
-		end
-
-		::continue::
-	end
-
-	return block
 end
 
---- Parse combat [COMBAT]..[/COMBAT] blocks from a buffer.
----@param bufnr? number Buffer number (default: current buffer)
+local function record_round(block, number, line_num)
+	block.current_round = math.max(block.current_round, number)
+	if #block.rounds > 0 and block.rounds[#block.rounds].number == number then
+		return block.rounds[#block.rounds]
+	end
+	local entry = { number = number, line = line_num, roster_lines = {} }
+	table.insert(block.rounds, entry)
+	return entry
+end
+
+local function process_plain_content(block, text, line_num)
+	local trimmed = trim(text)
+	if trimmed == "" then
+		return
+	end
+	parse_tags(trimmed, block.combatants, line_num)
+	table.insert(block.actions, {
+		type = classify_action(trimmed),
+		content = trimmed,
+		line = line_num,
+	})
+end
+
+local function process_segment(block, segment, line_num)
+	local trimmed = trim(segment)
+	if trimmed == "" then
+		return
+	end
+
+	local roster_num = trimmed:match("^Rd(%d+)%s+Roster:")
+		or trimmed:match("^R(%d+)%s+Roster:")
+	if roster_num then
+		local number = tonumber(roster_num)
+		if number then
+			local round = record_round(block, number, line_num)
+			table.insert(round.roster_lines, line_num)
+			parse_roster_line(trimmed, block.combatants, line_num)
+		end
+		return
+	end
+
+	local rd_num, rd_pos = trimmed:match("^Rd(%d+)()")
+	local round_num, rest_start
+	if rd_num then
+		round_num, rest_start = rd_num, rd_pos
+	else
+		local r_num, r_pos = trimmed:match("^R(%d+)()")
+		if r_num then
+			round_num, rest_start = r_num, r_pos
+		end
+	end
+	if round_num then
+		local number = tonumber(round_num)
+		if number then
+			record_round(block, number, line_num)
+			local rest = trim(trimmed:sub(rest_start))
+			if rest ~= "" then
+				process_plain_content(block, rest, line_num)
+			end
+		end
+		return
+	end
+
+	process_plain_content(block, trimmed, line_num)
+end
+
+--- Parse combat `[COMBAT]`/`[/COMBAT]` blocks from a buffer or line list.
+---@param bufnr? number|string[] Buffer number or lines array
 ---@return table[] Array of CombatBlock objects
 function M.parse_combat_blocks(bufnr)
 	local lines
 	if type(bufnr) == "table" then
-		-- Allow passing lines directly (for test compatibility)
 		lines = bufnr
 	else
 		bufnr = bufnr or vim.api.nvim_get_current_buf()
@@ -202,23 +241,48 @@ function M.parse_combat_blocks(bufnr)
 	end
 
 	local blocks = {}
-	local i = 1
+	local current = nil
 
-	while i <= #lines do
-		if lines[i]:match("^%[COMBAT%]$") then
-			local start = i
-			local end_line = nil
-			i = i + 1
-			while i <= #lines do
-				if lines[i]:match("^%[/COMBAT%]$") then
-					end_line = i
-					break
-				end
-				i = i + 1
+	for line_num, line in ipairs(lines) do
+		local pos = 1
+		local len = #line
+		while pos <= len do
+			local start_at = line:find("[COMBAT]", pos, true)
+			local end_at = line:find("[/COMBAT]", pos, true)
+			if not start_at and not end_at then
+				break
 			end
-			table.insert(blocks, parse_combat_block(lines, start, end_line))
+
+			local marker_at, marker_end, kind
+			if start_at and (not end_at or start_at < end_at) then
+				marker_at = start_at
+				marker_end = start_at + #"[COMBAT]" - 1
+				kind = "start"
+			else
+				marker_at = end_at
+				marker_end = end_at + #"[/COMBAT]" - 1
+				kind = "end"
+			end
+
+			if current then
+				process_segment(current, line:sub(pos, marker_at - 1), line_num)
+			end
+
+			if kind == "start" then
+				current = new_block(line_num)
+				table.insert(blocks, current)
+			elseif current then
+				current.end_line = line_num
+				current.is_closed = true
+				current = nil
+			end
+
+			pos = marker_end + 1
 		end
-		i = i + 1
+
+		if current then
+			process_segment(current, line:sub(pos), line_num)
+		end
 	end
 
 	return blocks

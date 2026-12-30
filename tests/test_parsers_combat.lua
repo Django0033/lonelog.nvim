@@ -436,6 +436,77 @@ do
   check("explicit bufnr: works", #blocks_explicit, 1)
 end
 
+
+-- =============================================
+-- 20. v1.2 inline combat blocks
+-- =============================================
+do
+  with_lines({
+    "S9 *Dockside ambush* [COMBAT] [PC:Alex|HP 12] [F:Pirata|HP 10|pos:Cercano] [/COMBAT]",
+  })
+  local blocks = combat.parse_combat_blocks()
+  check("v1.2 inline block count", #blocks, 1)
+  if #blocks >= 1 then
+    check("v1.2 inline block start/end", blocks[1].start_line == 1 and blocks[1].end_line == 1, true)
+    check("v1.2 inline block combatants", #blocks[1].combatants, 2)
+  end
+end
+
+-- =============================================
+-- 21. v1.2 Rd# rounds and compact action
+-- =============================================
+do
+  with_lines({
+    "[COMBAT]",
+    "Rd1 @ Ataco al goblin",
+    "Rd2",
+    "[/COMBAT]",
+  })
+  local blocks = combat.parse_combat_blocks()
+  if #blocks >= 1 then
+    check("v1.2 current round", blocks[1].current_round, 2)
+    check("v1.2 rounds count", #blocks[1].rounds, 2)
+    check("v1.2 compact round action classified", blocks[1].actions[1] and blocks[1].actions[1].content, "@ Ataco al goblin")
+  end
+end
+
+-- =============================================
+-- 22. v1.2 multiple tags and all fields
+-- =============================================
+do
+  with_lines({
+    "[COMBAT]",
+    "[PC:Alex|HP 10|pos:Engaged] [F:Goblin|HP 5|pos:Cercano|dead] [N:Jordan|HP 4]",
+    "[/COMBAT]",
+  })
+  local blocks = combat.parse_combat_blocks()
+  if #blocks >= 1 then
+    check("v1.2 all tags on one line", #blocks[1].combatants, 3)
+    local goblin
+    for _, c in ipairs(blocks[1].combatants) do
+      if c.name == "Goblin" then goblin = c end
+    end
+    check("v1.2 goblin fields kept", goblin and #goblin.stats, 3)
+    check("v1.2 goblin dead from later field", goblin and goblin.is_dead, true)
+  end
+end
+
+-- =============================================
+-- 23. v1.2 roster lines
+-- =============================================
+do
+  with_lines({
+    "[COMBAT]",
+    "Rd2 Roster: [PC:Kael|HP 8] [N:Jordan|HP 4] [F:Jefe|HP 12|pos:Cercano]",
+    "[/COMBAT]",
+  })
+  local blocks = combat.parse_combat_blocks()
+  if #blocks >= 1 then
+    check("v1.2 rd roster parsed", #blocks[1].combatants, 3)
+    check("v1.2 rd roster round", blocks[1].current_round, 2)
+  end
+end
+
 print()
 print(string.format("RESULTS: %d passed, %d failed", passed, failed))
 
