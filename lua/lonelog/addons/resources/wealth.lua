@@ -1,3 +1,5 @@
+local tag_util = require("lonelog.addons.resources.tag_util")
+
 local M = {}
 
 function M.wealth_delta()
@@ -8,21 +10,23 @@ function M.wealth_delta()
 		return
 	end
 
-	local wealth_tag = line:match("%[Wealth:[^%]]+%]")
-	if not wealth_tag then
+	local tag = tag_util.find_tag_at_cursor(line, cursor[2], "Wealth")
+	if not tag then
 		vim.notify("lonelog: No [Wealth:] tag found on this line", vim.log.levels.INFO)
 		return
 	end
 
-	local inner = wealth_tag:match("^%[Wealth:(.*)%]$")
-	if not inner then
-		return
-	end
+	local fields = tag_util.split_fields(tag.inner)
 	local currencies = {}
-	for pair in inner:gmatch("[^|]+") do
-		local name, val = pair:match("(%a+)%s+(%d+)")
+	for index = 2, #fields do
+		local name, val = fields[index]:match("^(%a+)%s+(%d+)$")
 		if name and val then
-			table.insert(currencies, { name = name, value = tonumber(val), raw = pair })
+			table.insert(currencies, {
+				index = index,
+				name = name,
+				value = tonumber(val),
+				raw = fields[index],
+			})
 		end
 	end
 
@@ -33,11 +37,9 @@ function M.wealth_delta()
 
 	local function apply_delta(currency, amount)
 		local new_value = currency.value + amount
-		local new_pair = currency.name .. " " .. new_value
-		local s = wealth_tag:find(currency.raw, 1, true)
-		if not s then return end
-		local new_tag = wealth_tag:sub(1, s - 1) .. new_pair .. wealth_tag:sub(s + #currency.raw)
-		local new_line = line:gsub("%[Wealth:[^%]]+%]", new_tag, 1)
+		fields[currency.index] = currency.name .. " " .. new_value
+		local new_tag = "[Wealth:" .. table.concat(fields, "|") .. "]"
+		local new_line = tag_util.replace_tag(line, tag, new_tag)
 		vim.api.nvim_buf_set_lines(bufnr, cursor[1] - 1, cursor[1], false, { new_line })
 		vim.notify("lonelog: " .. currency.raw .. " -> " .. new_value, vim.log.levels.INFO)
 	end

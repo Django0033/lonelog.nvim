@@ -4,9 +4,9 @@ M.name = "resources"
 M.description = "Inventory, wealth, and supply dice tracking"
 
 local function insert_wealth_tag()
-	vim.api.nvim_put({ "[Wealth:Gold 0]" }, "c", true, true)
-	local row, col = vim.fn.line("."), vim.fn.col(".")
-	vim.api.nvim_win_set_cursor(0, { row, col - 2 })
+	vim.api.nvim_put({ "[Wealth:|Gold 0]" }, "c", true, true)
+	local row = vim.fn.line(".")
+	vim.api.nvim_win_set_cursor(0, { row, 8 })
 end
 
 M.commands = {

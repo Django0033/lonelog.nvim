@@ -1,5 +1,10 @@
 local M = {}
 
+local function is_empty(token)
+	local lower = tostring(token or ""):lower()
+	return lower == "empty" or lower == "vacío" or lower == "vacio"
+end
+
 function M.slot_insert()
 	local bufnr = vim.api.nvim_get_current_buf()
 	local cursor = vim.api.nvim_win_get_cursor(0)
@@ -20,22 +25,25 @@ function M.slot_summary()
 	local max_slot = 0
 
 	for _, line in ipairs(lines) do
-		local slot_num = line:match("%[Inv:Slot (%d+)")
-		if slot_num then
-			local n = tonumber(slot_num)
-			if n then
-				occupied[n] = true
-				if n > max_slot then max_slot = n end
-			end
-		end
-		local slot_range = line:match("%[Inv:Slot (%d+)%-%d+%|empty%]")
-		if slot_range then
-			local start_n = tonumber(slot_range)
-			local end_n = line:match("%[Inv:Slot %d+%-(%d+)%|empty%]")
-			if start_n and end_n then
-				for i = start_n, tonumber(end_n) do
-					occupied[i] = false
-					if i > max_slot then max_slot = i end
+		for inner in line:gmatch("%[Inv:([^%]]+)%]") do
+			local start_slot, end_slot, contents = inner:match("^Slot%s+(%d+)%s*%-%s*(%d+)%s*|(.*)$")
+			if start_slot then
+				local first, last = tonumber(start_slot), tonumber(end_slot)
+				if first and last then
+					for i = first, last do
+						occupied[i] = not is_empty(contents)
+						if i > max_slot then max_slot = i end
+					end
+				end
+			else
+				local slot_num, slot_content = inner:match("^Slot%s+(%d+)%s*|(.*)$")
+				if not slot_num then
+					slot_num = inner:match("^Slot%s+(%d+)$")
+				end
+				local n = tonumber(slot_num)
+				if n then
+					occupied[n] = slot_content == nil or not is_empty(slot_content)
+					if n > max_slot then max_slot = n end
 				end
 			end
 		end

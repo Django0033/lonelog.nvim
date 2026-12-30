@@ -1,6 +1,14 @@
+local tag_util = require("lonelog.addons.resources.tag_util")
+
 local M = {}
 
-local DEGRADE_CHAIN = { d8 = "d6", d6 = "d4", d4 = "exhausted" }
+local DEGRADE_CHAIN = {
+	d12 = "d10",
+	d10 = "d8",
+	d8 = "d6",
+	d6 = "d4",
+	d4 = "depleted",
+}
 
 function M.roll_supply()
 	local bufnr = vim.api.nvim_get_current_buf()
@@ -10,11 +18,12 @@ function M.roll_supply()
 		return
 	end
 
-	local pc_tag = line:match("%[PC:[^%]]+%]")
-	if not pc_tag then
+	local tag = tag_util.find_tag_at_cursor(line, cursor[2], "PC")
+	if not tag then
 		vim.notify("lonelog: No [PC:] tag found on this line", vim.log.levels.INFO)
 		return
 	end
+	local pc_tag = tag.raw
 
 	local supply = pc_tag:match("Supply (d%d+)")
 	if not supply then
@@ -37,31 +46,20 @@ function M.roll_supply()
 	local degraded = false
 	local new_supply
 	if result.total <= 2 then
-		degraded = true
 		new_supply = DEGRADE_CHAIN[supply]
+		degraded = new_supply ~= nil
 	end
 
-	local new_tag
-	if new_supply then
-		if new_supply == "exhausted" then
-			new_tag = pc_tag:gsub("Supply " .. supply, "Supply exhausted")
-		else
-			new_tag = pc_tag:gsub("Supply " .. supply, "Supply " .. new_supply)
-		end
-	else
-		new_tag = pc_tag
+	local new_tag = pc_tag
+	if degraded then
+		new_tag = pc_tag:gsub("Supply " .. supply, "Supply " .. new_supply)
+		local new_line = tag_util.replace_tag(line, tag, new_tag)
+		vim.api.nvim_buf_set_lines(bufnr, cursor[1] - 1, cursor[1], false, { new_line })
 	end
-
-	local new_line = line:gsub("%[PC:[^%]]+%]", new_tag, 1)
-	vim.api.nvim_buf_set_lines(bufnr, cursor[1] - 1, cursor[1], false, { new_line })
 
 	local msg = string.format("Supply %s = %d", supply, result.total)
 	if degraded then
-		if new_supply == "exhausted" then
-			msg = msg .. " -> exhausted"
-		else
-			msg = msg .. " -> " .. new_supply
-		end
+		msg = msg .. " -> " .. new_supply
 	end
 	vim.notify("lonelog: " .. msg, vim.log.levels.INFO)
 end
