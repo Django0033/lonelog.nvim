@@ -145,6 +145,76 @@ do
 	package.loaded["lonelog.ui"] = old_ui
 end
 
+
+-- ============================================================
+-- v1.2 status: category
+-- ============================================================
+
+do
+	local states = M.parse_states("[R:3|status:cleared, looted|almacen]")
+	check_table("v1.2 parse: status category", states, { "cleared", "looted" })
+end
+
+do
+	local states = M.parse_states("[R:8|level:2|status:active|sala|exits:N R2]")
+	check_table("v1.2 parse: status with reordered fields", states, { "active" })
+end
+
+do
+	local states = M.parse_states("[R:3|status:+looted|almacen]")
+	check_table("v1.2 parse: additive status", states, { "looted" })
+end
+
+do
+	local tag = M.build_tag("[R:3|status:cleared, looted|almacen|exits:N R2]", { "active" })
+	check("v1.2 build: keeps status category and other fields", tag,
+		"[R:3|status:active|almacen|exits:N R2]")
+end
+
+do
+	local tag = M.build_tag("[R:3|status:active|almacen]", { "cleared", "looted" })
+	check("v1.2 build: multiple states", tag,
+		"[R:3|status:cleared, looted|almacen]")
+end
+
+do
+	local tag = M.build_tag("[R:8|level:2|status:active|sala]", { "cleared" })
+	check("v1.2 build: preserves field order", tag,
+		"[R:8|level:2|status:cleared|sala]")
+end
+
+do
+	local old_vim, old_ui = _G.vim, package.loaded["lonelog.ui"]
+	local pick_args, written
+	local lines = { "[R:1|status:active|entry|exits:N R2]" }
+	package.loaded["lonelog.ui"] = { pick = function(args) pick_args = args end }
+	_G.vim = {
+		api = {
+			nvim_get_current_buf = function() return 1 end,
+			nvim_win_get_cursor = function() return { 1, 0 } end,
+			nvim_buf_get_lines = function(_, first, last)
+				if last == -1 then return lines end
+				return { lines[first + 1] }
+			end,
+			nvim_buf_set_lines = function(_, _, _, _, replacement)
+				written = replacement[1]
+			end,
+		},
+		notify = function() end,
+		log = { levels = { INFO = 1, WARN = 2 } },
+	}
+	M.edit_room_state()
+	local cleared
+	for _, item in ipairs(pick_args.items) do
+		if item.state == "cleared" then cleared = item end
+	end
+	pick_args.on_select(cleared)
+	check("v1.2 edit: writes status category and preserves exits", written,
+		"[R:1|status:active, cleared|entry|exits:N R2]")
+	_G.vim = old_vim
+	package.loaded["lonelog.ui"] = old_ui
+end
+
 -- ============================================================
 
 print()
