@@ -270,6 +270,8 @@ require("lonelog").setup({
 
 ### Combat add-on keymaps
 
+Combat uses `Rd#` round markers and `Rd# Roster:` snapshots, supports inline `[COMBAT]` blocks, and keeps all fields of `[PC:]`, `[N:]` and `[F:]` tags.
+
 | Key | Action |
 |-----|--------|
 | `<leader>lxc` | Insert `[COMBAT]` block |

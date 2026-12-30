@@ -751,25 +751,29 @@ Config key: highlight~
    Inserts an auto-incremented round marker inside the current
    |lonelog-command-combat| block. A picker asks for the marker type:
 
-   *Simple round* — inserts R{N+1} where N is the highest existing
+   *Simple round* — inserts Rd{N+1} where N is the highest existing
    round number found within the enclosing [COMBAT] block.
 
 >
-   R3
+   Rd3
 <
 
-   *Round with roster* — inserts R{N+1} Roster: followed by all
-   [PC:Name|HP N] and [F:Name|HP N] tags found in the current
-   combat block, providing a compact round-by-round status summary.
+   *Round with roster* — inserts Rd{N+1} Roster: followed by all
+   [PC:Name|...], [N:Name|...] and [F:Name|...] tags found in the current
+   combat block, preserving every field of each tag.
 
 >
-   R3 Roster: [PC:Kael|HP 8] [F:Jefe|HP 12]
+   Rd3 Roster: [PC:Kael|HP 8|pos:Engaged] [F:Jefe|HP 12|pos:Cercano]
 <
 
    The roster automatically excludes dead combatants. A combatant is
-   considered dead when its field starts with "dead" (case-insensitive,
-   e.g. |dead|, |Dead|) or when its HP value is ≤ 0 (e.g. |HP 0|,
+   considered dead when any field starts with "dead" (case-insensitive,
+   e.g. |dead|, |Dead|) or when its HP total is ≤ 0 (e.g. |HP 0|,
    |HP -3|). Edit the tag directly to mark a combatant as dead.
+
+   Inline combat blocks are recognized too: |S9 *Ambush* [COMBAT] ...|
+   opens a block, and |[COMBAT] ... [/COMBAT]| may share a line.
+   Legacy |R#| round markers remain readable.
 
    If the cursor is not inside a [COMBAT] block, a warning is shown.
 >
@@ -892,16 +896,17 @@ Config key: highlight~
 
    Parses all |[COMBAT]| blocks in the buffer via the combat parser and
    displays a summary showing for each block: current round, status (open
-   or closed), alive PCs, alive foes, and dead combatants.
+   or closed), alive PCs, allies, alive foes, and dead combatants.
 
    Example output with two combat blocks:
 >
-   Block 1: Round 3/3 closed
+   Block 1: Round 3 closed
      PCs: Kael (HP 12/12)
-     Foes: Goblin (HP 5), Orco (HP 8)
+     Allies: Jordan (HP 8)
+     Foes: Goblin (HP 5, pos:Cercano), Orco (HP 8)
      Dead: Esqueleto
 
-   Block 2: Round 1/1 open
+   Block 2: Round 1 open
      PCs: Kael (HP 10/12)
      Foes: Bandido (HP 6)
 <
@@ -1514,18 +1519,18 @@ add-ons are enabled:
 10.1 Combat add-on                                      *lonelog-addon-combat*
 >
   [COMBAT]
-  R1
+  Rd1
   @(Matón A) Ataca
   d: 1d8+2 vs AC -> Fallo
   @ Ataco al Matón A
   d: 1d8+4 vs AC 11 -> Exito
-  => [F:Matón A|HP 3]
+  => [F:Matón A|HP 3|pos:Cercano]
   [/COMBAT]
 <
-  [COMBAT] / [/COMBAT]    - Delimit combat encounter
-  R1, R2, R3              - Round markers
-  [F:Name|stats]          - Foe/combatant tag
-  Roster:                 - Full team status per round
+  [COMBAT] / [/COMBAT]    - Delimit combat encounter (inline allowed)
+  Rd1, Rd2, Rd3           - Round markers (legacy R# read too)
+  [F:Name|stats|pos:|cond]- Foe/combatant tag, all fields kept
+  Rd# Roster: [tags]      - Full team status per round, all fields
 
   Use [Track:] for boss resources, [Clock:] for waves/alert.
 
